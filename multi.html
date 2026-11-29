@@ -109,6 +109,8 @@ body{padding:0;display:block;background:var(--screen)}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:20px;z-index:10}
 .ov div{background:var(--screen);color:var(--ink);border-radius:18px;padding:20px;max-width:360px;width:100%;text-align:center}
 .ov p{font-size:19px;font-weight:700;margin:0 0 6px}
+
+.seg button[data-g]{white-space:nowrap;font-size:14px;padding:6px 2px}
 </style>
 </head>
 <body>
@@ -166,10 +168,10 @@ const roomParam=(params.get('room')||'').toUpperCase().replace(/[^A-Z]/g,'');
 let role=null,peer=null,conn=null,joinCode='',joinTimer=null;
 const me={name:store.get('pqm-name',''),pid:null,token:store.get('pqm-token','')};
 if(!me.token){me.token=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set('pqm-token',me.token)}
-const GENR={'1':[1,151],'2':[152,251],'3':[252,386]};
-const normGen=g=>{g=String(g||'');if(g==='all'||!g)return '123';const s=[...new Set(g.replace(/[^123]/g,'').split(''))].sort().join('');return s||'123'};
+const GENR={'1':[1,151],'2':[152,251],'3':[252,386],'4':[387,493],'5':[494,649]};
+const normGen=g=>{g=String(g||'');if(g==='all'||!g)return '123';const s=[...new Set(g.replace(/[^1-5]/g,'').split(''))].sort().join('');return s||'123'};
 const genPool=g=>{const a=[];for(const d of normGen(g)){const r=GENR[d];for(let i=r[0];i<=r[1];i++)a.push(i)}return a};
-const genHtml=g=>{g=normGen(g);return `<div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))">${['1','2','3'].map(d=>`<button data-g="${d}" aria-pressed="${g.includes(d)}">Gén. ${d}</button>`).join('')}</div><p class="hint" style="margin-top:4px">${genPool(g).length} Pokémon${g.length>1?' (Gén. '+g.split('').join(' + ')+')':''}. Touche plusieurs générations pour les combiner.</p>`};
+const genHtml=g=>{g=normGen(g);return `<div class="seg" style="grid-template-columns:repeat(5,minmax(0,1fr))">${['1','2','3','4','5'].map(d=>`<button data-g="${d}" aria-pressed="${g.includes(d)}">Gén. ${d}</button>`).join('')}</div><p class="hint" style="margin-top:4px">${genPool(g).length} Pokémon${g.length>1?' (Gén. '+g.split('').join(' + ')+')':''}. Touche plusieurs générations pour les combiner.</p>`};
 const toggleGen=(g,d)=>{g=normGen(g);const n=g.includes(d)?g.replace(d,''):g+d;return n?normGen(n):g};
 const BAL={off:{enfant:1,adulte:1},leger:{enfant:1.25,adulte:.8},fort:{enfant:1.5,adulte:.6}};
 const settings=Object.assign({gen:'123',mode:'normal',bal:'leger'},store.get('pqm-settings',{}));settings.gen=normGen(settings.gen);
