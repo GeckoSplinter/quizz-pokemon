@@ -37,6 +37,12 @@ button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 button.ok{background:var(--ok);color:#fff}button.ko{background:var(--ko);color:#fff}
 button:disabled{cursor:default}
 [hidden]{display:none!important}
+.timer{display:flex;align-items:center;gap:8px;margin:6px 0 0}
+.timer .tr{flex:1;height:14px;background:rgba(0,0,0,.12);border-radius:8px;overflow:hidden}
+.timer .tr i{display:block;height:100%;width:100%;background:var(--ok);border-radius:8px}
+.timer b{width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+.pts{display:inline-block;margin-left:6px;color:var(--ok);font-weight:700}
+.recap .p{font-weight:700}
 .main{display:block;width:100%;background:var(--yellow);color:#1b1b1b;font-size:20px;margin-top:14px}
 .settings{display:grid;gap:12px;margin-top:6px}
 .lbl{font-weight:700;margin-bottom:4px}
@@ -78,13 +84,15 @@ const loadImg=(img,id,onFail)=>{const list=srcs(id);let k=0;img.referrerPolicy='
 const app=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let opts=Object.assign({gen:'all',mode:'normal',diff:'normal'},store.get('pq-opts',{}));
+const LIMIT=10;
+let opts=Object.assign({gen:'all',mode:'normal',diff:'normal',chrono:'on'},store.get('pq-opts',{}));
 let S=null;
 
 const RANGES={'1':[1,151],'2':[152,251],'3':[252,386],all:[1,386]};
 const pool=()=>{const r=RANGES[opts.gen]||RANGES.all;const a=[];for(let i=r[0];i<=r[1];i++)a.push(i);return a};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const bestKey=()=>`pq-best-${opts.gen}-${opts.mode}`+(opts.diff==='dur'?'-dur':'');
+const bestKey=()=>`pq-pts-${opts.gen}-${opts.mode}-${opts.diff}-${opts.chrono}`;
+let T=null;const stopT=()=>{if(T){cancelAnimationFrame(T.raf);clearTimeout(T.safe);T.done=true;T=null}};
 const REAL=new Set(NAMES.map(n=>n.toLowerCase()));
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const VOW='aeiouy';
@@ -109,6 +117,7 @@ const makeChoices=(id,p)=>{
   return shuffle([{name:NAMES[id-1],ok:true},...wrong.map(name=>({name,ok:false}))])};
 
 function home(){
+  stopT();
   const seg=(key,vals)=>vals.map(([v,l])=>`<button data-k="${key}" data-v="${v}" aria-pressed="${opts[key]===v}">${l}</button>`).join('');
   app.innerHTML=`
     <p class="big" style="font-size:34px">Qui est ce Pokémon ?</p>
@@ -117,12 +126,13 @@ function home(){
       <div><div class="lbl">Générations</div><div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))">${seg('gen',[['1','Gén. 1'],['2','Gén. 2'],['3','Gén. 3'],['all','Toutes']])}</div></div>
       <div><div class="lbl">Mode</div><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${seg('mode',[['normal','Image'],['ombre','Silhouette']])}</div></div>
       <div><div class="lbl">Difficulté</div><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${seg('diff',[['normal','Normal'],['dur','Difficile']])}</div></div>
-      <p class="hint" style="margin:0">${opts.diff==='dur'?'Difficile : les mauvaises réponses sont des faux noms qui ressemblent aux vrais !':'Normal : 4 vrais noms de Pokémon.'}</p>
+      <div><div class="lbl">Chrono (${LIMIT} s)</div><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${seg('chrono',[['on','Oui'],['off','Non']])}</div></div>
+      <p class="hint" style="margin:0">${opts.chrono==='on'?'Bonne réponse : de 50 à 100 points, plus tu réponds vite, plus tu gagnes ! ':'Bonne réponse : 100 points. '}${opts.diff==='dur'?'Difficile : les mauvaises réponses sont des faux noms qui ressemblent aux vrais !':'Normal : 4 vrais noms de Pokémon.'}</p>
     </div>
     <button class="main" id="go">Jouer !</button>
     <p class="hint" id="best"></p>`;
   const b=store.get(bestKey(),null);
-  document.getElementById('best').textContent=b===null?'':`Meilleur score : ${b} / ${ROUND}`;
+  document.getElementById('best').textContent=b===null?'':`Meilleur score : ${b} points`;
   app.querySelectorAll('.seg button').forEach(el=>el.onclick=()=>{opts[el.dataset.k]=el.dataset.v;store.set('pq-opts',opts);home()});
   document.getElementById('go').onclick=start;
 }
@@ -130,7 +140,7 @@ function home(){
 function start(){
   const p=pool();
   const answers=shuffle(p).slice(0,ROUND);
-  S={i:0,score:0,qs:answers.map(id=>({id,choices:makeChoices(id,p)})),res:[]};
+  S={i:0,score:0,pts:0,qs:answers.map(id=>({id,choices:makeChoices(id,p)})),res:[]};
   answers.forEach(id=>{const im=new Image();im.src=art(id)});
   question();
 }
@@ -138,38 +148,57 @@ function start(){
 function question(){
   const q=S.qs[S.i];
   app.innerHTML=`
-    <div class="bar"><span>Question ${S.i+1} / ${ROUND}</span><span>⭐ ${S.score}</span></div>
+    <div class="bar"><span>Question ${S.i+1} / ${ROUND}</span><span>⭐ ${S.pts}</span></div>
     <div class="prog"><i style="width:${S.i/ROUND*100}%"></i></div>
     <div class="pic" id="pic"><img id="img" alt="Pokémon mystère" class="${opts.mode==='ombre'?'shadow':''}"></div>
+    ${opts.chrono==='on'?`<div class="timer"><div class="tr"><i id="tb"></i></div><b id="tt">${LIMIT} s</b></div>`:''}
     <p class="q" id="q">Qui est-ce ?</p>
     <div class="opts">${q.choices.map((c,i)=>`<button data-i="${i}">${esc(c.name)}</button>`).join('')}</div>
     <button class="main" id="next" hidden>${S.i+1<ROUND?'Question suivante':'Voir mon score'}</button>`;
   const img=document.getElementById('img');
-  loadImg(img,q.id,()=>{document.getElementById('pic').innerHTML='<div class="err">Image bloquée.<br>Ouvre ce fichier dans Safari ou Chrome (pas dans l\'aperçu de l\'app Claude).</div>'});
+  stopT();
+  if(opts.chrono==='on'){
+    const t={t0:0,done:false,started:false};T=t;
+    const tb=document.getElementById('tb'),tt=document.getElementById('tt');
+    const tick=()=>{if(t.done)return;const left=Math.max(0,LIMIT-(performance.now()-t.t0)/1000);
+      tb.style.width=left/LIMIT*100+'%';tb.style.background=left>6?'var(--ok)':left>3?'var(--yellow)':'var(--ko)';
+      tt.textContent=Math.ceil(left)+' s';
+      if(left<=0){answer(-1);return}t.raf=requestAnimationFrame(tick)};
+    t.go=()=>{if(t.started||t.done)return;t.started=true;t.t0=performance.now();tick()};
+    img.onload=t.go;t.safe=setTimeout(t.go,3000);
+  }
+  loadImg(img,q.id,()=>{if(T)T.go();document.getElementById('pic').innerHTML='<div class="err">Image bloquée.<br>Ouvre ce fichier dans Safari ou Chrome (pas dans l\'aperçu de l\'app Claude).</div>'});
   app.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>answer(+b.dataset.i));
   document.getElementById('next').onclick=()=>{S.i++;S.i<ROUND?question():end()};
 }
 
 function answer(k){
-  const q=S.qs[S.i],good=q.choices[k].ok;
-  if(good)S.score++;
-  S.res.push({id:q.id,good});
+  const q=S.qs[S.i],good=k>=0&&q.choices[k].ok;
+  let left=LIMIT;if(T){left=T.started?Math.max(0,LIMIT-(performance.now()-T.t0)/1000):LIMIT}
+  stopT();
+  const pts=good?(opts.chrono==='on'?50+Math.round(50*left/LIMIT):100):0;
+  if(good)S.score++;S.pts+=pts;
+  S.res.push({id:q.id,good,pts});
   app.querySelectorAll('.opts button').forEach(b=>{b.disabled=true;const v=+b.dataset.i;if(q.choices[v].ok)b.classList.add('ok');else if(v===k)b.classList.add('ko')});
   const img=document.getElementById('img');if(img)img.classList.remove('shadow');
-  document.getElementById('q').textContent=good?`Bravo ! C'est ${NAMES[q.id-1]} !`:`Raté… c'était ${NAMES[q.id-1]}`;
-  document.querySelector('.bar span:last-child').textContent=`⭐ ${S.score}`;
+  const qe=document.getElementById('q');
+  qe.textContent=good?`Bravo ! C'est ${NAMES[q.id-1]} !`:k<0?`Temps écoulé ! C'était ${NAMES[q.id-1]}`:`Raté… c'était ${NAMES[q.id-1]}`;
+  if(good){const sp=document.createElement('span');sp.className='pts';sp.textContent=`+${pts}`;qe.appendChild(sp)}
+  document.querySelector('.bar span:last-child').textContent=`⭐ ${S.pts}`;
   const n=document.getElementById('next');n.hidden=false;n.focus();
 }
 
 function end(){
-  const s=S.score,prev=store.get(bestKey(),null),rec=prev===null||s>prev;
-  if(rec)store.set(bestKey(),s);
+  stopT();
+  const s=S.score,P=S.pts,prev=store.get(bestKey(),null),rec=prev===null||P>prev;
+  if(rec)store.set(bestKey(),P);
   const msg=s===10?'Parfait ! Tu es un vrai Maître Pokémon !':s>=8?'Super ! Presque parfait !':s>=5?'Bien joué ! Continue comme ça !':'Pas mal ! Rejoue pour progresser !';
   app.innerHTML=`
     <div class="prog"><i style="width:100%"></i></div>
-    <p class="big">${s} / ${ROUND}</p>
+    <p class="big">${P} points</p>
+    <p class="msg" style="margin-bottom:4px"><b>${s} / ${ROUND}</b> bonnes réponses</p>
     <p class="msg">${msg}${rec&&prev!==null?'<br><b>Nouveau record !</b>':''}</p>
-    <ul class="recap">${S.res.map(r=>`<li class="${r.good?'g':'b'}"><img data-id="${r.id}" alt=""><div>${esc(NAMES[r.id-1])}</div></li>`).join('')}</ul>
+    <ul class="recap">${S.res.map(r=>`<li class="${r.good?'g':'b'}"><img data-id="${r.id}" alt=""><div>${esc(NAMES[r.id-1])}</div><div class="p">${r.good?'+'+r.pts:'0'}</div></li>`).join('')}</ul>
     <button class="main" id="again">Rejouer</button>
     <button class="main" id="menu" style="background:var(--btn);color:var(--ink)">Menu</button>`;
   app.querySelectorAll('.recap img').forEach(im=>loadImg(im,+im.dataset.id));
