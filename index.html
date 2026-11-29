@@ -121,11 +121,17 @@ const app=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const LIMIT=10;
-let opts=Object.assign({gen:'all',mode:'normal',diff:'normal',chrono:'on'},store.get('pq-opts',{}));
+let opts=Object.assign({gen:'123',mode:'normal',diff:'normal',chrono:'on'},store.get('pq-opts',{}));
 let S=null;
 
 const RANGES={'1':[1,151],'2':[152,251],'3':[252,386],all:[1,386]};
-const pool=()=>{const r=RANGES[opts.gen]||RANGES.all;const a=[];for(let i=r[0];i<=r[1];i++)a.push(i);return a};
+const GENR={'1':[1,151],'2':[152,251],'3':[252,386]};
+const normGen=g=>{g=String(g||'');if(g==='all'||!g)return '123';const s=[...new Set(g.replace(/[^123]/g,'').split(''))].sort().join('');return s||'123'};
+const genPool=g=>{const a=[];for(const d of normGen(g)){const r=GENR[d];for(let i=r[0];i<=r[1];i++)a.push(i)}return a};
+const genHtml=g=>{g=normGen(g);return `<div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))">${['1','2','3'].map(d=>`<button data-g="${d}" aria-pressed="${g.includes(d)}">Gén. ${d}</button>`).join('')}</div><p class="hint" style="margin-top:4px">${genPool(g).length} Pokémon${g.length>1?' (Gén. '+g.split('').join(' + ')+')':''}. Touche plusieurs générations pour les combiner.</p>`};
+const toggleGen=(g,d)=>{g=normGen(g);const n=g.includes(d)?g.replace(d,''):g+d;return n?normGen(n):g};
+opts.gen=normGen(opts.gen);
+const pool=()=>genPool(opts.gen);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const bestKey=()=>`pq-pts-${opts.gen}-${opts.mode}-${opts.diff}-${opts.chrono}`;
 let T=null;const stopT=()=>{if(T){cancelAnimationFrame(T.raf);clearTimeout(T.safe);T.done=true;T=null}};
@@ -166,7 +172,7 @@ function home(){
     <p class="big" style="font-size:34px">Qui est ce Pokémon ?</p>
     <p class="msg">Regarde l'image et trouve le bon nom parmi 4 propositions. ${ROUND} questions par partie !</p>
     <div class="settings">
-      <div><div class="lbl">Générations</div><div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))">${seg('gen',[['1','Gén. 1'],['2','Gén. 2'],['3','Gén. 3'],['all','Toutes']])}</div></div>
+      <div><div class="lbl">Générations</div>${genHtml(opts.gen)}</div>
       <div><div class="lbl">Mode</div><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${seg('mode',[['normal','Image'],['ombre','Silhouette']])}</div></div>
       <div><div class="lbl">Difficulté</div><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${seg('diff',[['normal','Normal'],['dur','Difficile']])}</div></div>
       <div><div class="lbl">Chrono (${LIMIT} s)</div><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${seg('chrono',[['on','Oui'],['off','Non']])}</div></div>
@@ -177,7 +183,8 @@ function home(){
     <p class="hint" id="best"></p>`;
   const b=store.get(bestKey(),null);
   document.getElementById('best').textContent=b===null?'':`Meilleur score : ${b} points`;
-  app.querySelectorAll('.seg button').forEach(el=>el.onclick=()=>{opts[el.dataset.k]=el.dataset.v;store.set('pq-opts',opts);home()});
+  app.querySelectorAll('[data-g]').forEach(el=>el.onclick=()=>{opts.gen=toggleGen(opts.gen,el.dataset.g);store.set('pq-opts',opts);home()});
+  app.querySelectorAll('.seg button[data-k]').forEach(el=>el.onclick=()=>{opts[el.dataset.k]=el.dataset.v;store.set('pq-opts',opts);home()});
   document.getElementById('go').onclick=start;
 }
 
