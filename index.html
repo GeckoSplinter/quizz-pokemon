@@ -2,7 +2,12 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Quiz Pokémon">
+<meta name="theme-color" content="#d7263d">
 <title>Quiz Pokémon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
@@ -60,6 +65,17 @@ a.main.multi{text-align:center;text-decoration:none;background:#1368ce;color:#ff
 .hint{font-size:14px;opacity:.7;text-align:center;margin-top:10px}
 @media(max-width:420px){.recap{grid-template-columns:repeat(4,minmax(0,1fr))}h1{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* plein écran */
+html,body{min-height:100%}
+body{min-height:100vh;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 8px);align-items:stretch}
+.dex{display:flex;flex-direction:column;padding:12px;border-radius:24px;max-width:720px}
+.top{margin-bottom:10px}
+.screen{flex:1;display:flex;flex-direction:column;padding:14px}
+.pic{flex:1 1 0;position:relative;aspect-ratio:auto;max-height:none;min-height:200px;margin:8px 0}
+.pic img{position:absolute;inset:0}
+.pic.small{flex:0 0 150px;min-height:150px}
+@media(min-width:700px){.screen{padding:22px}.opts button,.ans button{min-height:84px;font-size:22px}}
 </style>
 </head>
 <body>

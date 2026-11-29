@@ -2,7 +2,12 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Quiz Pokémon">
+<meta name="theme-color" content="#d7263d">
 <title>Quiz Pokémon multijoueur</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
@@ -72,6 +77,17 @@ input{font:inherit;font-size:20px;width:100%;padding:12px 14px;border-radius:12p
 .podium b{font-size:28px}.podium small{font-size:13px}
 .podium .p1{background:var(--yellow);height:150px}.podium .p2{background:#cfd8dc;height:115px}.podium .p3{background:#e0a96d;height:90px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* plein écran */
+html,body{min-height:100%}
+body{min-height:100vh;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 8px);align-items:stretch}
+.dex{display:flex;flex-direction:column;padding:12px;border-radius:24px;max-width:720px}
+.top{margin-bottom:10px}
+.screen{flex:1;display:flex;flex-direction:column;padding:14px}
+.pic{flex:1 1 0;position:relative;aspect-ratio:auto;max-height:none;min-height:200px;margin:8px 0}
+.pic img{position:absolute;inset:0}
+.pic.small{flex:0 0 150px;min-height:150px}
+@media(min-width:700px){.screen{padding:22px}.opts button,.ans button{min-height:84px;font-size:22px}}
 </style>
 </head>
 <body>
@@ -368,7 +384,7 @@ function showReveal(m){
   const good=mine.gain>0;
   app.innerHTML=`
     <div class="bar"><span>Question ${m.n+1} / ${m.total}</span><span>${esc(me.name)}</span></div>
-    <div class="pic" style="max-height:160px" id="pic"><img id="img" alt="${esc(m.choices[m.correct])}"></div>
+    <div class="pic small" id="pic"><img id="img" alt="${esc(m.choices[m.correct])}"></div>
     <p class="msg" style="margin:0">C’était <b>${esc(m.choices[m.correct])}</b></p>
     <p class="res ${good?'ok':'ko'}">${good?'+'+mine.gain:mine.k<0?'Trop tard !':'Raté !'}</p>
     <p class="msg" style="margin:0">${rank?`Tu es ${rank===1?'1er':rank+'e'} sur ${m.board.length}`:''}</p>
