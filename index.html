@@ -37,6 +37,7 @@ button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 button.ok{background:var(--ok);color:#fff}button.ko{background:var(--ko);color:#fff}
 button:disabled{cursor:default}
 [hidden]{display:none!important}
+.toplink{color:#fff;text-decoration:none;background:rgba(255,255,255,.2);padding:8px 12px;border-radius:999px;font-weight:700;font-size:15px;white-space:nowrap}
 a.main.multi{text-align:center;text-decoration:none;background:#1368ce;color:#fff;font-weight:700;border-radius:14px;padding:14px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 .timer{display:flex;align-items:center;gap:8px;margin:6px 0 0}
 .timer .tr{flex:1;height:14px;background:rgba(0,0,0,.12);border-radius:8px;overflow:hidden}
@@ -201,7 +202,8 @@ function end(){
     <p class="msg">${msg}${rec&&prev!==null?'<br><b>Nouveau record !</b>':''}</p>
     <ul class="recap">${S.res.map(r=>`<li class="${r.good?'g':'b'}"><img data-id="${r.id}" alt=""><div>${esc(NAMES[r.id-1])}</div><div class="p">${r.good?'+'+r.pts:'0'}</div></li>`).join('')}</ul>
     <button class="main" id="again">Rejouer</button>
-    <button class="main" id="menu" style="background:var(--btn);color:var(--ink)">Menu</button>`;
+    <button class="main" id="menu" style="background:var(--btn);color:var(--ink)">Menu</button>
+    <a class="main multi" href="multi.html">Jouer à plusieurs</a>`;
   app.querySelectorAll('.recap img').forEach(im=>loadImg(im,+im.dataset.id));
   document.getElementById('again').onclick=start;
   document.getElementById('menu').onclick=home;

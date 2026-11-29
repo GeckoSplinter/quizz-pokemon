@@ -23,6 +23,8 @@ button:disabled{cursor:default;opacity:.55}
 .main{display:block;width:100%;background:var(--yellow);color:#1b1b1b;font-size:20px;margin-top:12px}
 .sec{background:var(--btn);color:var(--ink)}
 [hidden]{display:none!important}
+a.main.solo{text-align:center;text-decoration:none;background:#1368ce;color:#fff;font-weight:700;border-radius:14px;padding:14px;box-shadow:0 4px 0 rgba(0,0,0,.25);margin-top:18px}
+.top a{background:rgba(255,255,255,.2);padding:8px 12px;border-radius:999px;font-weight:700;opacity:1!important}
 input{font:inherit;font-size:20px;width:100%;padding:12px 14px;border-radius:12px;border:3px solid #222;background:var(--btn);color:var(--ink)}
 .code-in{text-transform:uppercase;letter-spacing:.3em;text-align:center}
 .lbl{font-weight:700;margin:10px 0 4px}
@@ -76,7 +78,7 @@ input{font:inherit;font-size:20px;width:100%;padding:12px 14px;border-radius:12p
 <main class="dex">
   <div class="top">
     <span class="lens"></span>
-    <a href="./">← Solo</a>
+    
     <h1>Quiz Pokémon<br>multijoueur</h1>
   </div>
   <section class="screen" id="app"></section>
@@ -149,7 +151,8 @@ function menu(error){
       <p class="or">ou rejoindre avec un code</p>
       <input id="code" class="code-in" maxlength="4" autocomplete="off" placeholder="CODE">
       <button class="main sec" id="join">Rejoindre</button>`}
-    <p class="err" id="err"></p>`;
+    <p class="err" id="err"></p>
+    <a class="main solo" href="./">Jouer en solo</a>`;
   const ni=$('name');ni.value=me.name;
   if(error)$('err').textContent=error;
   const getName=()=>{const n=ni.value.trim().slice(0,16);if(!n){$('err').textContent='Choisis un pseudo !';ni.focus();return null}me.name=n;store.set('pqm-name',n);return n};
