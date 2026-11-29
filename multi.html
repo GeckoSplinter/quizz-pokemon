@@ -100,6 +100,12 @@ body{padding:0;display:block;background:var(--screen)}
 .top h1{margin:0;font-size:22px;text-align:left}
 .top h1 br{display:none}
 .screen{flex:1;border:0;border-radius:0;width:100%;max-width:820px;margin:0 auto;padding:14px calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 14px)}
+
+.top h1{margin:0}
+.homebtn{margin-left:auto;min-height:40px;padding:6px 14px;font-size:15px;background:rgba(255,255,255,.22);color:#fff;box-shadow:none;border-radius:999px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:20px;z-index:10}
+.ov div{background:var(--screen);color:var(--ink);border-radius:18px;padding:20px;max-width:360px;width:100%;text-align:center}
+.ov p{font-size:19px;font-weight:700;margin:0 0 6px}
 </style>
 </head>
 <body>
@@ -108,6 +114,7 @@ body{padding:0;display:block;background:var(--screen)}
     <span class="lens"></span>
     
     <h1>Quiz Pokémon · multijoueur</h1>
+    <button class="homebtn" id="homebtn">Accueil</button>
   </div>
   <section class="screen" id="app"></section>
 </main>
@@ -156,7 +163,8 @@ const roomParam=(params.get('room')||'').toUpperCase().replace(/[^A-Z]/g,'');
 let role=null,peer=null,conn=null,joinCode='',joinTimer=null;
 const me={name:store.get('pqm-name',''),pid:null,token:store.get('pqm-token','')};
 if(!me.token){me.token=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set('pqm-token',me.token)}
-const settings=Object.assign({gen:'all',mode:'normal'},store.get('pqm-settings',{}));
+const BAL={off:{enfant:1,adulte:1},leger:{enfant:1.25,adulte:.8},fort:{enfant:1.5,adulte:.6}};
+const settings=Object.assign({gen:'all',mode:'normal',bal:'leger'},store.get('pqm-settings',{}));
 me.level=store.get('pqm-level','enfant')==='adulte'?'adulte':'enfant';
 const setKey=lv=>lv==='adulte'?'dur':'normal';
 const levelSeg=()=>`<div class="lbl">Ton niveau</div><div class="seg lvl" style="grid-template-columns:repeat(2,minmax(0,1fr))">
@@ -250,8 +258,10 @@ function hostAnswer(pid,d){
   if(H.phase!=='question'||d.n!==H.n||H.answers.has(pid))return;
   const q=H.qs[H.n],k=Number.isInteger(d.k)?d.k:-1,ms=Math.max(0,Math.min(LIMIT*1000,+d.ms||0));
   const p=H.players.get(pid),correct=q.sets[setKey(p&&p.level)].correct;
-  const pts=k===correct?500+Math.round(500*(1-ms/(LIMIT*1000))):0;
-  H.answers.set(pid,{k,pts});
+  const base=k===correct?500+Math.round(500*(1-ms/(LIMIT*1000))):0;
+  const mult=(BAL[settings.bal]||BAL.off)[p&&p.level==='adulte'?'adulte':'enfant'];
+  const pts=Math.round(base*mult);
+  H.answers.set(pid,{k,pts,base,bonus:pts-base});
   const total=[...H.players.values()].filter(p=>p.connected).length;
   broadcast({t:'count',n:H.n,answered:H.answers.size,total});
   checkAll();
@@ -287,7 +297,7 @@ function reveal(){
   clearTimeout(H.timer);H.phase='reveal';
   const q=H.qs[H.n],gains={};
   for(const [pid,p] of H.players){const a=H.answers.get(pid)||{k:-1,pts:0};p.score+=a.pts;gains[pid]=a}
-  const board=ranking().map(p=>({...p,gain:gains[p.pid]?gains[p.pid].pts:0,k:gains[p.pid]?gains[p.pid].k:-1}));
+  const board=ranking().map(p=>{const a=gains[p.pid]||{k:-1,pts:0,bonus:0};return {...p,gain:a.pts,bonus:a.bonus||0,k:a.k}});
   H.lastMsg={t:'reveal',n:H.n,total:ROUND,id:q.id,name:NAMES[q.id-1],board};
   broadcast(H.lastMsg);
 }
@@ -308,12 +318,16 @@ function hostLobby(){
     <div class="lbl">Mode</div>${seg('mode',[['normal','Image'],['ombre','Silhouette']])}
     ${levelSeg()}
     <p class="hint" style="margin-top:4px">Chaque joueur choisit son niveau : les enfants ont 4 vrais noms, les adultes des faux noms pièges.</p>
+    <div class="lbl">Bonus enfants / malus adultes</div>${seg('bal',[['off','Aucun'],['leger','Léger'],['fort','Fort']])}
+    <p class="hint" style="margin-top:4px" id="balhint"></p>
     <button class="main" id="go">Lancer la partie !</button>
     <p class="hint">${ROUND} questions, ${LIMIT} s par question. Bonne réponse : de 500 à 1 000 points selon la rapidité.</p>`;
   try{new QRCode($('qr'),{text:url,width:256,height:256,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent=url}
   bindLevel();
   app.querySelectorAll('.seg:not(.lvl) button').forEach(b=>b.onclick=()=>{settings[b.dataset.k]=b.dataset.v;store.set('pqm-settings',settings);
     b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  const bh=()=>{const b=BAL[settings.bal];$('balhint').textContent=settings.bal==='off'?'Tout le monde gagne les mêmes points.':`Enfants : +${Math.round((b.enfant-1)*100)} % de points. Adultes : −${Math.round((1-b.adulte)*100)} % de points.`};
+  bh();app.querySelectorAll('[data-k=bal]').forEach(b=>b.addEventListener('click',bh));
   $('go').onclick=startGame;
   renderChips(playerList());
 }
@@ -419,6 +433,7 @@ function showReveal(m){
     <div class="pic small" id="pic"><img id="img" alt="${esc(m.name)}"></div>
     <p class="msg" style="margin:0">C’était <b>${esc(m.name)}</b></p>
     <p class="res ${good?'ok':'ko'}">${good?'+'+mine.gain:mine.k<0?'Trop tard !':'Raté !'}</p>
+    ${good&&mine.bonus?`<p class="msg" style="margin:0;font-size:15px">${mine.bonus>0?`dont bonus enfant +${mine.bonus}`:`malus adulte ${mine.bonus}`}</p>`:''}
     <p class="msg" style="margin:0">${rank?`Tu es ${rank===1?'1er':rank+'e'} sur ${m.board.length}`:''}</p>
     ${boardHtml(m.board,true)}
     ${role==='host'?`<button class="main" id="next">${m.n+1<m.total?'Question suivante':'Voir le podium'}</button>`:'<p class="hint">L’hôte va lancer la suite…</p>'}`;
@@ -437,6 +452,20 @@ function showEnd(m){
 }
 
 window.addEventListener('beforeunload',e=>{if(role==='host'&&H.phase!=='lobby'){e.preventDefault();e.returnValue=''}});
+const askConfirm=(text,sub,yes,cb)=>{const o=document.createElement('div');o.className='ov';
+  o.innerHTML='<div><p></p><small></small><button class="main" data-y>'+yes+'</button><button class="main sec" data-n style="background:var(--btn);color:var(--ink)">Continuer à jouer</button></div>';
+  o.querySelector('p').textContent=text;o.querySelector('small').textContent=sub;
+  o.querySelector('[data-y]').onclick=()=>{o.remove();cb()};o.querySelector('[data-n]').onclick=()=>o.remove();
+  o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o)};
+function leave(){stopTimer();clearTimeout(H.timer);clearTimeout(joinTimer);const r=role;role=null;me.pid=null;V.phase='menu';
+  try{if(conn)conn.close()}catch(e){}conn=null;
+  if(peer){const pr=peer;peer=null;setTimeout(()=>{try{pr.destroy()}catch(e){}},r==='host'?300:0)}
+  if(wake)try{wake.release()}catch(e){}
+  menu()}
+$('homebtn').onclick=()=>{
+  if(!role){menu();return}
+  if(role==='host')askConfirm('Revenir à l’accueil ?','La partie s’arrêtera pour tous les joueurs.','Oui, arrêter la partie',leave);
+  else askConfirm('Quitter la partie ?','Tu pourras la rejoindre à nouveau avec le même pseudo.','Oui, quitter',leave)};
 menu();
 }
 </script>
