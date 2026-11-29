@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Pokémon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: joyeux, pour enfant, gros boutons
+   IDEA: un Pokédex rouge qu'on tient en main
+   PICTURE: écran du Pokédex avec le Pokémon (ou sa silhouette)
+   COLOUR and TYPE: rouge Pokédex, écran vert clair, jaune accent ; Fredoka
+   LAYOUT: une colonne centrée, image en haut, 4 réponses en grille 2×2 */
+:root{color-scheme:light dark;--bg:light-dark(#d7263d,#5c0f19);--case:light-dark(#e63946,#7a1522);--screen:light-dark(#e8f6d4,#1d2b1a);--ink:light-dark(#1b1b1b,#f3f3f3);--btn:light-dark(#ffffff,#2a2a2a);--yellow:#ffcb05;--ok:#2bb24c;--ko:#c1121f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.4 Fredoka,system-ui,sans-serif;display:flex;justify-content:center;padding:16px}
+.dex{width:100%;max-width:560px;background:var(--case);border-radius:28px;padding:18px;box-shadow:0 10px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.25)}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px;color:#fff}
+.lens{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#bfe9ff,#1e88e5 60%,#0b3d91);border:4px solid #fff;flex:none}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+h1{font-size:26px;margin:0 0 0 auto;line-height:1.05}
+.screen{background:var(--screen);border-radius:18px;padding:16px;border:6px solid #222;position:relative}
+.bar{display:flex;justify-content:space-between;font-weight:700;font-size:16px}
+.prog{height:10px;background:rgba(0,0,0,.12);border-radius:6px;margin:8px 0 4px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--yellow);transition:width .3s}
+.pic{aspect-ratio:1;max-height:300px;margin:6px auto;display:grid;place-items:center;width:100%}
+.pic img{width:100%;height:100%;object-fit:contain;transition:filter .4s}
+.pic img.shadow{filter:brightness(0)}
+.pic .err{text-align:center;font-size:15px;opacity:.75;padding:20px}
+.q{text-align:center;font-weight:700;font-size:20px;margin:4px 0 12px;min-height:28px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;min-height:56px;padding:10px;cursor:pointer;background:var(--btn);color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.25);transition:transform .1s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+button.ok{background:var(--ok);color:#fff}button.ko{background:var(--ko);color:#fff}
+button:disabled{cursor:default}
+[hidden]{display:none!important}
+.main{display:block;width:100%;background:var(--yellow);color:#1b1b1b;font-size:20px;margin-top:14px}
+.settings{display:grid;gap:12px;margin-top:6px}
+.lbl{font-weight:700;margin-bottom:4px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seg button{min-height:48px;font-size:16px}
+.seg button[aria-pressed=true]{background:var(--yellow);color:#1b1b1b}
+.big{font-size:52px;font-weight:700;text-align:center;line-height:1.05;margin:6px 0}
+.msg{text-align:center;font-size:19px;margin:0 0 10px}
+.recap{list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.recap li{background:rgba(0,0,0,.06);border-radius:10px;padding:4px;text-align:center;font-size:13px;border:3px solid transparent}
+.recap li.g{border-color:var(--ok)}.recap li.b{border-color:var(--ko)}
+.recap img{width:100%;aspect-ratio:1;object-fit:contain}
+.hint{font-size:14px;opacity:.7;text-align:center;margin-top:10px}
+@media(max-width:420px){.recap{grid-template-columns:repeat(4,minmax(0,1fr))}h1{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="dex">
+  <div class="top">
+    <span class="lens"></span>
+    <span class="dot" style="background:#ff5a5f"></span>
+    <span class="dot" style="background:#ffcb05"></span>
+    <span class="dot" style="background:#2bb24c"></span>
+    <h1>Quiz Pokémon</h1>
+  </div>
+  <section class="screen" id="app"></section>
+</main>
+<script>
+{
+const NAMES=["Bulbizarre","Herbizarre","Florizarre","Salamèche","Reptincel","Dracaufeu","Carapuce","Carabaffe","Tortank","Chenipan","Chrysacier","Papilusion","Aspicot","Coconfort","Dardargnan","Roucool","Roucoups","Roucarnage","Rattata","Rattatac","Piafabec","Rapasdepic","Abo","Arbok","Pikachu","Raichu","Sabelette","Sablaireau","Nidoran♀","Nidorina","Nidoqueen","Nidoran♂","Nidorino","Nidoking","Mélofée","Mélodelfe","Goupix","Feunard","Rondoudou","Grodoudou","Nosferapti","Nosferalto","Mystherbe","Ortide","Rafflesia","Paras","Parasect","Mimitoss","Aéromite","Taupiqueur","Triopikeur","Miaouss","Persian","Psykokwak","Akwakwak","Férosinge","Colossinge","Caninos","Arcanin","Ptitard","Têtarte","Tartard","Abra","Kadabra","Alakazam","Machoc","Machopeur","Mackogneur","Chétiflor","Boustiflor","Empiflor","Tentacool","Tentacruel","Racaillou","Gravalanch","Grolem","Ponyta","Galopa","Ramoloss","Flagadoss","Magnéti","Magnéton","Canarticho","Doduo","Dodrio","Otaria","Lamantine","Tadmorv","Grotadmorv","Kokiyas","Crustabri","Fantominus","Spectrum","Ectoplasma","Onix","Soporifik","Hypnomade","Krabby","Krabboss","Voltorbe","Électrode","Noeunoeuf","Noadkoko","Osselait","Ossatueur","Kicklee","Tygnon","Excelangue","Smogo","Smogogo","Rhinocorne","Rhinoféros","Leveinard","Saquedeneu","Kangourex","Hypotrempe","Hypocéan","Poissirène","Poissoroy","Stari","Staross","M. Mime","Insécateur","Lippoutou","Élektek","Magmar","Scarabrute","Tauros","Magicarpe","Léviator","Lokhlass","Métamorph","Évoli","Aquali","Voltali","Pyroli","Porygon","Amonita","Amonistar","Kabuto","Kabutops","Ptéra","Ronflex","Artikodin","Électhor","Sulfura","Minidraco","Draco","Dracolosse","Mewtwo","Mew",
+"Germignon","Macronium","Méganium","Héricendre","Feurisson","Typhlosion","Kaiminus","Crocrodil","Aligatueur","Fouinette","Fouinar","Hoothoot","Noarfang","Coxy","Coxyclaque","Mimigal","Migalos","Nostenfer","Loupio","Lanturn","Pichu","Mélo","Toudoudou","Togepi","Togetic","Natu","Xatu","Wattouat","Lainergie","Pharamp","Joliflor","Marill","Azumarill","Simularbre","Tarpaud","Granivol","Floravol","Cotovol","Capumain","Tournegrin","Héliatronc","Yanma","Axoloto","Maraiste","Mentali","Noctali","Cornèbre","Roigada","Feuforêve","Zarbi","Qulbutoké","Girafarig","Pomdepik","Foretress","Insolourdo","Scorplane","Steelix","Snubbull","Granbull","Qwilfish","Cizayox","Caratroc","Scarhino","Farfuret","Teddiursa","Ursaring","Limagma","Volcaropod","Marcacrin","Cochignon","Corayon","Rémoraid","Octillery","Cadoizo","Démanta","Airmure","Malosse","Démolosse","Hyporoi","Phanpy","Donphan","Porygon2","Cerfrousse","Queulorior","Debugant","Kapoera","Lippouti","Élekid","Magby","Écrémeuh","Leuphorie","Raikou","Entei","Suicune","Embrylex","Ymphect","Tyranocif","Lugia","Ho-Oh","Celebi"];
+const ROUND=10;
+const HOSTS=['https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/','https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'];
+const srcs=id=>[...HOSTS.map(h=>`${h}other/official-artwork/${id}.png`),...HOSTS.map(h=>`${h}${id}.png`)];
+const art=id=>srcs(id)[0];
+const loadImg=(img,id,onFail)=>{const list=srcs(id);let k=0;img.referrerPolicy='no-referrer';img.onerror=()=>{k++;if(k<list.length)img.src=list[k];else if(onFail)onFail()};img.src=list[0]};
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let opts=store.get('pq-opts',{gen:'all',mode:'normal'});
+let S=null;
+
+const pool=()=>{const r=opts.gen==='1'?[1,151]:opts.gen==='2'?[152,251]:[1,251];const a=[];for(let i=r[0];i<=r[1];i++)a.push(i);return a};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const bestKey=()=>`pq-best-${opts.gen}-${opts.mode}`;
+
+function home(){
+  const seg=(key,vals)=>vals.map(([v,l])=>`<button data-k="${key}" data-v="${v}" aria-pressed="${opts[key]===v}">${l}</button>`).join('');
+  app.innerHTML=`
+    <p class="big" style="font-size:34px">Qui est ce Pokémon ?</p>
+    <p class="msg">Regarde l'image et trouve le bon nom parmi 4 propositions. ${ROUND} questions par partie !</p>
+    <div class="settings">
+      <div><div class="lbl">Générations</div><div class="seg">${seg('gen',[['1','Gén. 1'],['2','Gén. 2'],['all','Les deux']])}</div></div>
+      <div><div class="lbl">Mode</div><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${seg('mode',[['normal','Image'],['ombre','Silhouette']])}</div></div>
+    </div>
+    <button class="main" id="go">Jouer !</button>
+    <p class="hint" id="best"></p>`;
+  const b=store.get(bestKey(),null);
+  document.getElementById('best').textContent=b===null?'':`Meilleur score : ${b} / ${ROUND}`;
+  app.querySelectorAll('.seg button').forEach(el=>el.onclick=()=>{opts[el.dataset.k]=el.dataset.v;store.set('pq-opts',opts);home()});
+  document.getElementById('go').onclick=start;
+}
+
+function start(){
+  const p=pool();
+  const answers=shuffle(p).slice(0,ROUND);
+  S={i:0,score:0,qs:answers.map(id=>({id,choices:shuffle([id,...shuffle(p.filter(x=>x!==id)).slice(0,3)])})),res:[]};
+  answers.forEach(id=>{const im=new Image();im.src=art(id)});
+  question();
+}
+
+function question(){
+  const q=S.qs[S.i];
+  app.innerHTML=`
+    <div class="bar"><span>Question ${S.i+1} / ${ROUND}</span><span>⭐ ${S.score}</span></div>
+    <div class="prog"><i style="width:${S.i/ROUND*100}%"></i></div>
+    <div class="pic" id="pic"><img id="img" alt="Pokémon mystère" class="${opts.mode==='ombre'?'shadow':''}"></div>
+    <p class="q" id="q">Qui est-ce ?</p>
+    <div class="opts">${q.choices.map(id=>`<button data-id="${id}">${esc(NAMES[id-1])}</button>`).join('')}</div>
+    <button class="main" id="next" hidden>${S.i+1<ROUND?'Question suivante':'Voir mon score'}</button>`;
+  const img=document.getElementById('img');
+  loadImg(img,q.id,()=>{document.getElementById('pic').innerHTML='<div class="err">Image bloquée.<br>Ouvre ce fichier dans Safari ou Chrome (pas dans l\'aperçu de l\'app Claude).</div>'});
+  app.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>answer(+b.dataset.id));
+  document.getElementById('next').onclick=()=>{S.i++;S.i<ROUND?question():end()};
+}
+
+function answer(id){
+  const q=S.qs[S.i],good=id===q.id;
+  if(good)S.score++;
+  S.res.push({id:q.id,good});
+  app.querySelectorAll('.opts button').forEach(b=>{b.disabled=true;const v=+b.dataset.id;if(v===q.id)b.classList.add('ok');else if(v===id)b.classList.add('ko')});
+  const img=document.getElementById('img');if(img)img.classList.remove('shadow');
+  document.getElementById('q').textContent=good?`Bravo ! C'est ${NAMES[q.id-1]} !`:`Raté… c'était ${NAMES[q.id-1]}`;
+  document.querySelector('.bar span:last-child').textContent=`⭐ ${S.score}`;
+  const n=document.getElementById('next');n.hidden=false;n.focus();
+}
+
+function end(){
+  const s=S.score,prev=store.get(bestKey(),null),rec=prev===null||s>prev;
+  if(rec)store.set(bestKey(),s);
+  const msg=s===10?'Parfait ! Tu es un vrai Maître Pokémon !':s>=8?'Super ! Presque parfait !':s>=5?'Bien joué ! Continue comme ça !':'Pas mal ! Rejoue pour progresser !';
+  app.innerHTML=`
+    <div class="prog"><i style="width:100%"></i></div>
+    <p class="big">${s} / ${ROUND}</p>
+    <p class="msg">${msg}${rec&&prev!==null?'<br><b>Nouveau record !</b>':''}</p>
+    <ul class="recap">${S.res.map(r=>`<li class="${r.good?'g':'b'}"><img data-id="${r.id}" alt=""><div>${esc(NAMES[r.id-1])}</div></li>`).join('')}</ul>
+    <button class="main" id="again">Rejouer</button>
+    <button class="main" id="menu" style="background:var(--btn);color:var(--ink)">Menu</button>`;
+  app.querySelectorAll('.recap img').forEach(im=>loadImg(im,+im.dataset.id));
+  document.getElementById('again').onclick=start;
+  document.getElementById('menu').onclick=home;
+}
+
+home();
+}
+</script>
+</body>
+</html>
