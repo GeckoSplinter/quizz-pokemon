@@ -37,6 +37,7 @@ button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 button.ok{background:var(--ok);color:#fff}button.ko{background:var(--ko);color:#fff}
 button:disabled{cursor:default}
 [hidden]{display:none!important}
+a.main.multi{text-align:center;text-decoration:none;background:#1368ce;color:#fff;font-weight:700;border-radius:14px;padding:14px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 .timer{display:flex;align-items:center;gap:8px;margin:6px 0 0}
 .timer .tr{flex:1;height:14px;background:rgba(0,0,0,.12);border-radius:8px;overflow:hidden}
 .timer .tr i{display:block;height:100%;width:100%;background:var(--ok);border-radius:8px}
@@ -71,11 +72,10 @@ button:disabled{cursor:default}
   </div>
   <section class="screen" id="app"></section>
 </main>
+<script src="names.js"></script>
 <script>
 {
-const NAMES=["Bulbizarre","Herbizarre","Florizarre","Salamèche","Reptincel","Dracaufeu","Carapuce","Carabaffe","Tortank","Chenipan","Chrysacier","Papilusion","Aspicot","Coconfort","Dardargnan","Roucool","Roucoups","Roucarnage","Rattata","Rattatac","Piafabec","Rapasdepic","Abo","Arbok","Pikachu","Raichu","Sabelette","Sablaireau","Nidoran♀","Nidorina","Nidoqueen","Nidoran♂","Nidorino","Nidoking","Mélofée","Mélodelfe","Goupix","Feunard","Rondoudou","Grodoudou","Nosferapti","Nosferalto","Mystherbe","Ortide","Rafflesia","Paras","Parasect","Mimitoss","Aéromite","Taupiqueur","Triopikeur","Miaouss","Persian","Psykokwak","Akwakwak","Férosinge","Colossinge","Caninos","Arcanin","Ptitard","Têtarte","Tartard","Abra","Kadabra","Alakazam","Machoc","Machopeur","Mackogneur","Chétiflor","Boustiflor","Empiflor","Tentacool","Tentacruel","Racaillou","Gravalanch","Grolem","Ponyta","Galopa","Ramoloss","Flagadoss","Magnéti","Magnéton","Canarticho","Doduo","Dodrio","Otaria","Lamantine","Tadmorv","Grotadmorv","Kokiyas","Crustabri","Fantominus","Spectrum","Ectoplasma","Onix","Soporifik","Hypnomade","Krabby","Krabboss","Voltorbe","Électrode","Noeunoeuf","Noadkoko","Osselait","Ossatueur","Kicklee","Tygnon","Excelangue","Smogo","Smogogo","Rhinocorne","Rhinoféros","Leveinard","Saquedeneu","Kangourex","Hypotrempe","Hypocéan","Poissirène","Poissoroy","Stari","Staross","M. Mime","Insécateur","Lippoutou","Élektek","Magmar","Scarabrute","Tauros","Magicarpe","Léviator","Lokhlass","Métamorph","Évoli","Aquali","Voltali","Pyroli","Porygon","Amonita","Amonistar","Kabuto","Kabutops","Ptéra","Ronflex","Artikodin","Électhor","Sulfura","Minidraco","Draco","Dracolosse","Mewtwo","Mew",
-"Germignon","Macronium","Méganium","Héricendre","Feurisson","Typhlosion","Kaiminus","Crocrodil","Aligatueur","Fouinette","Fouinar","Hoothoot","Noarfang","Coxy","Coxyclaque","Mimigal","Migalos","Nostenfer","Loupio","Lanturn","Pichu","Mélo","Toudoudou","Togepi","Togetic","Natu","Xatu","Wattouat","Lainergie","Pharamp","Joliflor","Marill","Azumarill","Simularbre","Tarpaud","Granivol","Floravol","Cotovol","Capumain","Tournegrin","Héliatronc","Yanma","Axoloto","Maraiste","Mentali","Noctali","Cornèbre","Roigada","Feuforêve","Zarbi","Qulbutoké","Girafarig","Pomdepik","Foretress","Insolourdo","Scorplane","Steelix","Snubbull","Granbull","Qwilfish","Cizayox","Caratroc","Scarhino","Farfuret","Teddiursa","Ursaring","Limagma","Volcaropod","Marcacrin","Cochignon","Corayon","Rémoraid","Octillery","Cadoizo","Démanta","Airmure","Malosse","Démolosse","Hyporoi","Phanpy","Donphan","Porygon2","Cerfrousse","Queulorior","Debugant","Kapoera","Lippouti","Élekid","Magby","Écrémeuh","Leuphorie","Raikou","Entei","Suicune","Embrylex","Ymphect","Tyranocif","Lugia","Ho-Oh","Celebi",
-"Arcko","Massko","Jungko","Poussifeu","Galifeu","Braségali","Gobou","Flobio","Laggron","Medhyèna","Grahyèna","Zigzaton","Linéon","Chenipotte","Armulys","Charmillon","Blindalys","Papinox","Nénupiot","Lombre","Ludicolo","Grainipiot","Pifeuil","Tengalice","Nirondelle","Hélédelle","Goélise","Bekipan","Tarsal","Kirlia","Gardevoir","Arakdo","Maskadra","Balignon","Chapignon","Parecool","Vigoroth","Monaflèmit","Ningale","Ninjask","Munja","Chuchmur","Ramboum","Brouhabam","Makuhita","Hariyama","Azurill","Tarinor","Skitty","Delcatty","Ténéfix","Mysdibule","Galekid","Galegon","Galeking","Méditikka","Charmina","Dynavolt","Élecsprint","Posipi","Négapi","Muciole","Lumivole","Rosélia","Gloupti","Avaltout","Carvanha","Sharpedo","Wailmer","Wailord","Chamallot","Camérupt","Chartor","Spoink","Groret","Spinda","Kraknoix","Vibraninf","Libégon","Cacnea","Cacturne","Tylton","Altaria","Mangriff","Séviper","Séléroc","Solaroc","Barloche","Barbicha","Écrapince","Colhomard","Balbuto","Kaorine","Lilia","Vacilys","Anorith","Armaldo","Barpau","Milobellus","Morphéo","Kecleon","Polichombr","Branette","Skelénox","Téraclope","Tropius","Éoko","Absol","Okéoké","Stalgamin","Oniglali","Obalie","Phogleur","Kaimorse","Coquiperl","Serpang","Rosabyss","Relicanth","Lovdisc","Draby","Drackhaus","Drattak","Terhal","Métang","Métalosse","Regirock","Regice","Registeel","Latias","Latios","Kyogre","Groudon","Rayquaza","Jirachi","Deoxys"];
+const NAMES=window.POKE_NAMES;
 const ROUND=10;
 const HOSTS=['https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/','https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'];
 const srcs=id=>[...HOSTS.map(h=>`${h}other/official-artwork/${id}.png`),...HOSTS.map(h=>`${h}${id}.png`)];
@@ -130,6 +130,7 @@ function home(){
       <p class="hint" style="margin:0">${opts.chrono==='on'?'Bonne réponse : de 50 à 100 points, plus tu réponds vite, plus tu gagnes ! ':'Bonne réponse : 100 points. '}${opts.diff==='dur'?'Difficile : les mauvaises réponses sont des faux noms qui ressemblent aux vrais !':'Normal : 4 vrais noms de Pokémon.'}</p>
     </div>
     <button class="main" id="go">Jouer !</button>
+    <a class="main multi" href="multi.html">Jouer à plusieurs</a>
     <p class="hint" id="best"></p>`;
   const b=store.get(bestKey(),null);
   document.getElementById('best').textContent=b===null?'':`Meilleur score : ${b} points`;

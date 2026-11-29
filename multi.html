@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Pokémon multijoueur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d7263d,#5c0f19);--case:light-dark(#e63946,#7a1522);--screen:light-dark(#e8f6d4,#1d2b1a);--ink:light-dark(#1b1b1b,#f3f3f3);--btn:light-dark(#ffffff,#2a2a2a);--yellow:#ffcb05;--ok:#2bb24c;--ko:#c1121f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.4 Fredoka,system-ui,sans-serif;display:flex;justify-content:center;padding:16px}
+.dex{width:100%;max-width:560px;background:var(--case);border-radius:28px;padding:18px;box-shadow:0 10px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.25)}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px;color:#fff}
+.top a{color:#fff;text-decoration:none;font-size:15px;opacity:.85}
+.lens{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#bfe9ff,#1e88e5 60%,#0b3d91);border:4px solid #fff;flex:none}
+h1{font-size:24px;margin:0 0 0 auto;line-height:1.05;text-align:right}
+.screen{background:var(--screen);border-radius:18px;padding:16px;border:6px solid #222}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:14px;min-height:56px;padding:10px;cursor:pointer;background:var(--btn);color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.25)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+button:disabled{cursor:default;opacity:.55}
+.main{display:block;width:100%;background:var(--yellow);color:#1b1b1b;font-size:20px;margin-top:12px}
+.sec{background:var(--btn);color:var(--ink)}
+[hidden]{display:none!important}
+input{font:inherit;font-size:20px;width:100%;padding:12px 14px;border-radius:12px;border:3px solid #222;background:var(--btn);color:var(--ink)}
+.code-in{text-transform:uppercase;letter-spacing:.3em;text-align:center}
+.lbl{font-weight:700;margin:10px 0 4px}
+.seg{display:grid;gap:8px}
+.seg button{min-height:46px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--yellow);color:#1b1b1b}
+.big{font-size:40px;font-weight:700;text-align:center;line-height:1.05;margin:6px 0}
+.msg{text-align:center;font-size:18px;margin:6px 0}
+.hint{font-size:14px;opacity:.75;text-align:center;margin:8px 0 0}
+.err{color:var(--ko);font-weight:700;text-align:center;margin:8px 0 0}
+.or{text-align:center;opacity:.6;margin:14px 0 2px}
+.qr{background:#fff;border-radius:14px;padding:14px;width:min(240px,100%);margin:6px auto;display:grid;place-items:center}
+.qr img,.qr canvas{width:100%!important;height:auto!important;image-rendering:pixelated}
+.code{font-size:44px;font-weight:700;letter-spacing:.2em;text-align:center;margin:4px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+.chip{background:var(--btn);border-radius:999px;padding:6px 14px;font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.chip.off{opacity:.45}
+.bar{display:flex;justify-content:space-between;font-weight:700;font-size:16px}
+.timer{display:flex;align-items:center;gap:8px;margin:8px 0 0}
+.timer .tr{flex:1;height:14px;background:rgba(0,0,0,.12);border-radius:8px;overflow:hidden}
+.timer .tr i{display:block;height:100%;width:100%;background:var(--ok);border-radius:8px}
+.timer b{width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+.pic{aspect-ratio:1;max-height:260px;margin:6px auto;display:grid;place-items:center;width:100%}
+.pic img{width:100%;height:100%;object-fit:contain;transition:filter .4s}
+.pic img.shadow{filter:brightness(0)}
+.pic .err{font-weight:500;opacity:.8}
+.ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ans button{color:#fff;min-height:76px;font-size:18px;display:flex;align-items:center;gap:8px;text-align:left;padding:10px 12px}
+.ans button span{font-size:22px;flex:none}
+.ans button{font-size:17px;overflow-wrap:anywhere;line-height:1.15}
+.ans button span{font-size:18px}
+.ans button.picked{outline:4px solid var(--ink);outline-offset:2px}
+.ans button.dim{opacity:.3}
+.ans button.good{box-shadow:0 0 0 4px var(--ok)}
+.status{text-align:center;font-weight:700;margin:10px 0 0;min-height:24px}
+.res{font-size:46px;font-weight:700;text-align:center;line-height:1.1;margin:8px 0 2px}
+.res.ok{color:var(--ok)}.res.ko{color:var(--ko)}
+.board{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.board li{display:grid;grid-template-columns:2em minmax(0,1fr) auto auto;gap:8px;align-items:center;background:var(--btn);border-radius:12px;padding:8px 12px;font-weight:700}
+.board li.me{outline:3px solid var(--yellow)}
+.board .g{color:var(--ok);font-size:14px}
+.board .s{font-variant-numeric:tabular-nums;min-width:3.5em;text-align:right}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px;margin:14px 0 4px;text-align:center}
+.podium div{border-radius:12px 12px 0 0;color:#1b1b1b;font-weight:700;padding:8px 4px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.podium b{font-size:28px}.podium small{font-size:13px}
+.podium .p1{background:var(--yellow);height:150px}.podium .p2{background:#cfd8dc;height:115px}.podium .p3{background:#e0a96d;height:90px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="dex">
+  <div class="top">
+    <span class="lens"></span>
+    <a href="./">← Solo</a>
+    <h1>Quiz Pokémon<br>multijoueur</h1>
+  </div>
+  <section class="screen" id="app"></section>
+</main>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="names.js"></script>
+<script>
+{
+const NAMES=window.POKE_NAMES,LIMIT=10,ROUND=10,PREFIX='geckoquizpkmn-',GRACE=5;
+const RANGES={'1':[1,151],'2':[152,251],'3':[252,386],all:[1,386]};
+const COLORS=['#e21b3c','#1368ce','#c78b00','#26890c'],SHAPES=['▲','◆','●','■'];
+const app=document.getElementById('app');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+
+/* images */
+const HOSTS=['https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/','https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'];
+const srcs=id=>[...HOSTS.map(h=>`${h}other/official-artwork/${id}.png`),...HOSTS.map(h=>`${h}${id}.png`)];
+const loadImg=(img,id,onFail)=>{const list=srcs(id);let k=0;img.referrerPolicy='no-referrer';img.onerror=()=>{k++;if(k<list.length)img.src=list[k];else if(onFail)onFail()};img.src=list[0]};
+
+/* faux noms (mode difficile) */
+const REAL=new Set(NAMES.map(n=>n.toLowerCase())),VOW='aeiouy';
+const mutate=n=>{const c=n.split(''),r=Math.random();
+  const vi=c.map((x,i)=>i>0&&VOW.includes(x)?i:-1).filter(i=>i>=0);
+  const ci=c.map((x,i)=>i>0&&/[bcdfgklmnprstvz]/.test(x)?i:-1).filter(i=>i>=0);
+  if(r<.4&&vi.length){const i=rnd(vi);c[i]=rnd(VOW.replace(c[i],'').split(''))}
+  else if(r<.6&&ci.length){const i=rnd(ci);c.splice(i,0,c[i])}
+  else if(r<.8&&n.length>5){c.splice(1+Math.floor(Math.random()*(n.length-2)),1)}
+  else c.push(rnd(['e','o','a','on','ix','us']));
+  return c.join('')};
+const splice=(a,b)=>a.slice(0,Math.ceil(a.length/2))+b.slice(Math.floor(b.length/2)).toLowerCase();
+const fakes=(id,p)=>{const name=NAMES[id-1],out=new Set();let t=0;
+  while(out.size<3&&t++<300){const o=NAMES[rnd(p)-1],r=Math.random();
+    let f=r<.4?mutate(name):r<.7?splice(name,o):splice(o,name);
+    if(Math.random()<.3)f=mutate(f);
+    f=f.charAt(0).toUpperCase()+f.slice(1);
+    if(f.length>=3&&!/[^a-zàâäçéèêëîïôöùûüœ♀♂.\- 0-9]/i.test(f)&&!REAL.has(f.toLowerCase())&&!out.has(f))out.add(f)}
+  return [...out]};
+
+/* état */
+const params=new URLSearchParams(location.search);
+const roomParam=(params.get('room')||'').toUpperCase().replace(/[^A-Z]/g,'');
+let role=null,peer=null,conn=null,joinCode='',joinTimer=null;
+const me={name:store.get('pqm-name',''),pid:null,token:store.get('pqm-token','')};
+if(!me.token){me.token=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set('pqm-token',me.token)}
+const settings=Object.assign({gen:'all',mode:'normal',diff:'normal'},store.get('pqm-settings',{}));
+const H={code:'',players:new Map(),qs:[],n:-1,phase:'lobby',answers:new Map(),timer:null};
+let V={phase:'menu',q:null,players:[],answered:false,t:null,pick:-1};
+let wake=null;
+const keepAwake=async()=>{try{if(navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&role)keepAwake()});
+
+/* ---------- écrans d'accueil ---------- */
+function menu(error){
+  role=null;
+  app.innerHTML=`
+    <p class="big" style="font-size:30px">Jouez à plusieurs !</p>
+    <p class="msg">Chacun joue sur son téléphone. Le plus rapide gagne le plus de points.</p>
+    <div class="lbl">Ton pseudo</div>
+    <input id="name" maxlength="16" autocomplete="off" placeholder="Ex. Sacha">
+    ${roomParam?`
+      <button class="main" id="join">Rejoindre la partie ${esc(roomParam)}</button>
+      <p class="or">ou</p>
+      <button class="main sec" id="create">Créer ma propre partie</button>`:`
+      <button class="main" id="create">Créer une partie</button>
+      <p class="or">ou rejoindre avec un code</p>
+      <input id="code" class="code-in" maxlength="4" autocomplete="off" placeholder="CODE">
+      <button class="main sec" id="join">Rejoindre</button>`}
+    <p class="err" id="err"></p>`;
+  const ni=$('name');ni.value=me.name;
+  if(error)$('err').textContent=error;
+  const getName=()=>{const n=ni.value.trim().slice(0,16);if(!n){$('err').textContent='Choisis un pseudo !';ni.focus();return null}me.name=n;store.set('pqm-name',n);return n};
+  $('create').onclick=()=>{if(getName())startHost()};
+  $('join').onclick=()=>{if(!getName())return;const c=roomParam||($('code').value||'').toUpperCase().replace(/[^A-Z]/g,'');
+    if(c.length!==4){$('err').textContent='Le code fait 4 lettres.';return}join(c)};
+}
+function waitScreen(t){app.innerHTML=`<p class="big" style="font-size:26px">${esc(t)}</p><p class="hint">Un instant…</p>`}
+
+/* ---------- HÔTE ---------- */
+const genCode=()=>Array.from({length:4},()=>rnd('ABCDEFGHJKLMNPQRSTUVWXYZ'.split(''))).join('');
+function startHost(){
+  if(typeof Peer==='undefined'){menu('Impossible de charger le module réseau. Vérifie la connexion Internet.');return}
+  role='host';me.pid='host';waitScreen('Création de la partie');
+  H.code=genCode();H.players=new Map([['host',{name:me.name,score:0,connected:true}]]);H.phase='lobby';
+  if(peer)try{peer.destroy()}catch(e){}
+  peer=new Peer(PREFIX+H.code);
+  peer.on('open',()=>{keepAwake();hostLobby()});
+  peer.on('error',e=>{if(e.type==='unavailable-id')startHost();else if(role==='host'&&H.phase==='lobby'&&!$('qr'))menu('Erreur réseau : '+e.type)});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  peer.on('connection',c=>{
+    c.on('data',d=>hostData(c,d));
+    c.on('close',()=>{let hit=false;for(const p of H.players.values())if(p.conn===c){p.connected=false;p.conn=null;hit=true}if(hit){pushLobby();checkAll()}});
+  });
+}
+const playerList=()=>[...H.players.entries()].map(([pid,p])=>({pid,name:p.name,score:p.score,connected:p.connected}));
+function broadcast(msg){for(const p of H.players.values())if(p.conn&&p.connected)try{p.conn.send(msg)}catch(e){}view(msg)}
+function pushLobby(){broadcast({t:'lobby',players:playerList(),phase:H.phase})}
+function hostData(c,d){
+  if(!d||typeof d!=='object')return;
+  if(d.t==='join'){
+    const name=String(d.name||'').trim().slice(0,16)||'Joueur';
+    const token=String(d.token||'');
+    let pid=null;
+    for(const [id,p] of H.players)if(token&&p.token===token)pid=id;
+    if(!pid)for(const [id,p] of H.players)if(p.name.toLowerCase()===name.toLowerCase()){
+      if(p.connected||id==='host'){c.send({t:'err',msg:'Ce pseudo est déjà pris, choisis-en un autre.'});return}
+      pid=id}
+    if(!pid){pid=c.peer;H.players.set(pid,{name,score:0})}
+    const p=H.players.get(pid);
+    if(p.conn&&p.conn!==c)try{p.conn.close()}catch(e){}
+    p.conn=c;p.connected=true;p.token=token;p.name=name;
+    c.send({t:'welcome',pid,code:H.code});
+    pushLobby();
+    if(H.phase==='question')c.send(H.lastQ);
+    else if(H.phase==='reveal'||H.phase==='end')c.send(H.lastMsg);
+  }else if(d.t==='ans'){
+    for(const [pid,p] of H.players)if(p.conn===c)hostAnswer(pid,d);
+  }
+}
+function hostAnswer(pid,d){
+  if(H.phase!=='question'||d.n!==H.n||H.answers.has(pid))return;
+  const q=H.qs[H.n],k=Number.isInteger(d.k)?d.k:-1,ms=Math.max(0,Math.min(LIMIT*1000,+d.ms||0));
+  const pts=k===q.correct?500+Math.round(500*(1-ms/(LIMIT*1000))):0;
+  H.answers.set(pid,{k,pts});
+  const total=[...H.players.values()].filter(p=>p.connected).length;
+  broadcast({t:'count',n:H.n,answered:H.answers.size,total});
+  checkAll();
+}
+function checkAll(){
+  if(H.phase!=='question')return;
+  const waiting=[...H.players.entries()].some(([pid,p])=>p.connected&&!H.answers.has(pid));
+  if(!waiting)setTimeout(reveal,600);
+}
+function startGame(){
+  const r=RANGES[settings.gen]||RANGES.all,pool=[];for(let i=r[0];i<=r[1];i++)pool.push(i);
+  H.qs=shuffle(pool).slice(0,ROUND).map(id=>{
+    const wrong=settings.diff==='dur'?fakes(id,pool):shuffle(pool.filter(x=>x!==id)).slice(0,3).map(x=>NAMES[x-1]);
+    const choices=shuffle([NAMES[id-1],...wrong]);
+    return {id,choices,correct:choices.indexOf(NAMES[id-1])}});
+  for(const p of H.players.values()){p.score=0}
+  for(const [pid,p] of [...H.players])if(!p.connected&&pid!=='host')H.players.delete(pid);
+  H.n=-1;nextQ();
+}
+function nextQ(){
+  H.n++;
+  if(H.n>=ROUND){hostEnd();return}
+  H.answers.clear();H.phase='question';
+  const q=H.qs[H.n];
+  H.lastQ={t:'q',n:H.n,total:ROUND,id:q.id,choices:q.choices,mode:settings.mode};
+  clearTimeout(H.timer);H.timer=setTimeout(reveal,(LIMIT+GRACE)*1000);
+  broadcast(H.lastQ);
+}
+const ranking=()=>playerList().sort((a,b)=>b.score-a.score);
+function reveal(){
+  if(H.phase!=='question')return;
+  clearTimeout(H.timer);H.phase='reveal';
+  const q=H.qs[H.n],gains={};
+  for(const [pid,p] of H.players){const a=H.answers.get(pid)||{k:-1,pts:0};p.score+=a.pts;gains[pid]=a}
+  const board=ranking().map(p=>({...p,gain:gains[p.pid]?gains[p.pid].pts:0,k:gains[p.pid]?gains[p.pid].k:-1}));
+  H.lastMsg={t:'reveal',n:H.n,total:ROUND,id:q.id,choices:q.choices,correct:q.correct,board};
+  broadcast(H.lastMsg);
+}
+function hostEnd(){H.phase='end';H.lastMsg={t:'end',board:ranking()};broadcast(H.lastMsg)}
+
+function hostLobby(){
+  V.phase='lobby';
+  const url=location.origin+location.pathname+'?room='+H.code;
+  const seg=(key,vals)=>`<div class="seg" style="grid-template-columns:repeat(${vals.length},minmax(0,1fr))">${vals.map(([v,l])=>`<button data-k="${key}" data-v="${v}" aria-pressed="${settings[key]===v}">${l}</button>`).join('')}</div>`;
+  app.innerHTML=`
+    <p class="msg" style="margin-top:0">Scannez pour rejoindre :</p>
+    <div class="qr" id="qr"></div>
+    <p class="hint" style="margin-top:0">ou code de la partie</p>
+    <p class="code">${esc(H.code)}</p>
+    <div class="lbl">Joueurs (<span id="nb">0</span>)</div>
+    <div class="chips" id="chips"></div>
+    <div class="lbl">Générations</div>${seg('gen',[['1','Gén. 1'],['2','Gén. 2'],['3','Gén. 3'],['all','Toutes']])}
+    <div class="lbl">Mode</div>${seg('mode',[['normal','Image'],['ombre','Silhouette']])}
+    <div class="lbl">Difficulté</div>${seg('diff',[['normal','Normal'],['dur','Faux noms']])}
+    <button class="main" id="go">Lancer la partie !</button>
+    <p class="hint">${ROUND} questions, ${LIMIT} s par question. Bonne réponse : de 500 à 1 000 points selon la rapidité.</p>`;
+  try{new QRCode($('qr'),{text:url,width:256,height:256,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent=url}
+  app.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{settings[b.dataset.k]=b.dataset.v;store.set('pqm-settings',settings);
+    b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  $('go').onclick=startGame;
+  renderChips(playerList());
+}
+function renderChips(list){
+  const el=$('chips');if(!el)return;
+  el.innerHTML=list.map(p=>`<span class="chip${p.connected?'':' off'}">${esc(p.name)}${p.pid===me.pid?' (toi)':''}</span>`).join('');
+  const nb=$('nb');if(nb)nb.textContent=list.filter(p=>p.connected).length;
+}
+
+/* ---------- JOUEUR ---------- */
+function join(code){
+  if(typeof Peer==='undefined'){menu('Impossible de charger le module réseau. Vérifie la connexion Internet.');return}
+  role='player';joinCode=code;waitScreen('Connexion à la partie '+code);
+  if(peer)try{peer.destroy()}catch(e){}
+  peer=new Peer();
+  clearTimeout(joinTimer);joinTimer=setTimeout(()=>{if(!me.pid)lost('La partie ne répond pas. Vérifie le code ou demande à l’hôte de garder son écran allumé.')},15000);
+  peer.on('open',()=>{
+    conn=peer.connect(PREFIX+code,{reliable:true});
+    conn.on('open',()=>{conn.send({t:'join',name:me.name,token:me.token})});
+    conn.on('data',view);
+    conn.on('close',()=>{if(role==='player')lost('Connexion perdue avec l’hôte.')});
+  });
+  peer.on('error',e=>{if(role!=='player')return;lost(e.type==='peer-unavailable'?'Partie introuvable. Vérifie le code.':'Problème de connexion ('+e.type+').')});
+}
+function lost(msg){
+  clearTimeout(joinTimer);stopTimer();me.pid=null;
+  app.innerHTML=`<p class="big" style="font-size:26px">Oups !</p><p class="msg">${esc(msg)}</p>
+    <button class="main" id="re">Réessayer</button><button class="main sec" id="back">Retour</button>`;
+  $('re').onclick=()=>join(joinCode);$('back').onclick=()=>menu();
+}
+function playerLobby(list){
+  if(V.phase!=='wait'){V.phase='wait';
+    app.innerHTML=`<p class="big" style="font-size:28px">Tu es dans la partie !</p>
+      <p class="msg">Attends que l’hôte lance le jeu…</p>
+      <div class="lbl">Joueurs (<span id="nb">0</span>)</div><div class="chips" id="chips"></div>`}
+  renderChips(list);
+}
+
+/* ---------- affichage commun ---------- */
+let T=null;
+const stopTimer=()=>{if(T){T.done=true;cancelAnimationFrame(T.raf);clearTimeout(T.safe);T=null}};
+function sendAnswer(k,ms){
+  const n=V.q.n;
+  if(role==='host')hostAnswer('host',{n,k,ms});
+  else if(conn)try{conn.send({t:'ans',n,k,ms})}catch(e){}
+}
+function view(msg){
+  if(!msg||typeof msg!=='object')return;
+  switch(msg.t){
+    case 'welcome':me.pid=msg.pid;clearTimeout(joinTimer);break;
+    case 'err':role=null;try{peer.destroy()}catch(e){}menu(msg.msg);break;
+    case 'lobby':V.players=msg.players;
+      if(role==='host'){if(V.phase==='lobby')renderChips(msg.players)}
+      else if(msg.phase==='lobby')playerLobby(msg.players);
+      else if(V.phase==='wait')renderChips(msg.players);
+      break;
+    case 'q':showQuestion(msg);break;
+    case 'count':{const s=$('status');if(s&&V.q&&msg.n===V.q.n&&V.answered)s.textContent=`Réponse envoyée ! ${msg.answered} / ${msg.total} ont répondu`;break}
+    case 'reveal':showReveal(msg);break;
+    case 'end':showEnd(msg);break;
+  }
+}
+function showQuestion(q){
+  stopTimer();keepAwake();
+  V.phase='question';V.q=q;V.answered=false;V.pick=-1;
+  app.innerHTML=`
+    <div class="bar"><span>Question ${q.n+1} / ${q.total}</span><span>${esc(me.name)}</span></div>
+    <div class="timer"><div class="tr"><i id="tb"></i></div><b id="tt">${LIMIT} s</b></div>
+    <div class="pic" id="pic"><img id="img" alt="Pokémon mystère" class="${q.mode==='ombre'?'shadow':''}"></div>
+    <div class="ans">${q.choices.map((c,i)=>`<button data-i="${i}" style="background:${COLORS[i]}"><span>${SHAPES[i]}</span>${esc(c)}</button>`).join('')}</div>
+    <p class="status" id="status"></p>`;
+  const t={t0:0,started:false,done:false};T=t;
+  const tb=$('tb'),tt=$('tt');
+  const tick=()=>{if(t.done)return;const left=Math.max(0,LIMIT-(performance.now()-t.t0)/1000);
+    tb.style.width=left/LIMIT*100+'%';tb.style.background=left>6?'var(--ok)':left>3?'var(--yellow)':'var(--ko)';tt.textContent=Math.ceil(left)+' s';
+    if(left<=0){pick(-1);return}t.raf=requestAnimationFrame(tick)};
+  t.go=()=>{if(t.started||t.done)return;t.started=true;t.t0=performance.now();tick()};
+  const img=$('img');img.onload=t.go;t.safe=setTimeout(t.go,3000);
+  loadImg(img,q.id,()=>{t.go();$('pic').innerHTML='<div class="err">Image indisponible</div>'});
+  app.querySelectorAll('.ans button').forEach(b=>b.onclick=()=>pick(+b.dataset.i));
+}
+function pick(k){
+  if(V.answered||!T)return;
+  const ms=T.started?Math.min(LIMIT*1000,performance.now()-T.t0):0;
+  stopTimer();V.answered=true;V.pick=k;
+  app.querySelectorAll('.ans button').forEach(b=>{b.disabled=true;if(+b.dataset.i===k)b.classList.add('picked');else b.classList.add('dim')});
+  $('status').textContent=k<0?'Temps écoulé !':'Réponse envoyée !';
+  sendAnswer(k,Math.round(ms));
+}
+function boardHtml(board,showGain){
+  const meIdx=board.findIndex(p=>p.pid===me.pid);
+  const rows=board.map((p,i)=>({...p,rank:i+1})).filter((p,i)=>i<5||p.pid===me.pid);
+  return `<ul class="board">${rows.map(p=>`<li class="${p.pid===me.pid?'me':''}"><span>${p.rank}</span><span>${esc(p.name)}</span><span class="g">${showGain&&p.gain?'+'+p.gain:''}</span><span class="s">${p.score}</span></li>`).join('')}</ul>`;
+}
+function showReveal(m){
+  stopTimer();V.phase='reveal';
+  const mine=m.board.find(p=>p.pid===me.pid)||{gain:0,k:-1};
+  const rank=m.board.findIndex(p=>p.pid===me.pid)+1;
+  const good=mine.gain>0;
+  app.innerHTML=`
+    <div class="bar"><span>Question ${m.n+1} / ${m.total}</span><span>${esc(me.name)}</span></div>
+    <div class="pic" style="max-height:160px" id="pic"><img id="img" alt="${esc(m.choices[m.correct])}"></div>
+    <p class="msg" style="margin:0">C’était <b>${esc(m.choices[m.correct])}</b></p>
+    <p class="res ${good?'ok':'ko'}">${good?'+'+mine.gain:mine.k<0?'Trop tard !':'Raté !'}</p>
+    <p class="msg" style="margin:0">${rank?`Tu es ${rank===1?'1er':rank+'e'} sur ${m.board.length}`:''}</p>
+    ${boardHtml(m.board,true)}
+    ${role==='host'?`<button class="main" id="next">${m.n+1<m.total?'Question suivante':'Voir le podium'}</button>`:'<p class="hint">L’hôte va lancer la suite…</p>'}`;
+  loadImg($('img'),m.id);
+  if(role==='host')$('next').onclick=nextQ;
+}
+function showEnd(m){
+  stopTimer();V.phase='end';
+  const b=m.board,pod=[b[1],b[0],b[2]];
+  app.innerHTML=`
+    <p class="big" style="font-size:30px">Podium !</p>
+    <div class="podium">${pod.map((p,i)=>p?`<div class="p${[2,1,3][i]}"><b>${[2,1,3][i]}</b>${esc(p.name)}<small>${p.score} pts</small></div>`:'<div></div>').join('')}</div>
+    ${boardHtml(b,false)}
+    ${role==='host'?'<button class="main" id="again">Rejouer avec les mêmes joueurs</button><button class="main sec" id="lob">Retour au salon</button>':'<p class="hint">En attente d’une nouvelle partie de l’hôte…</p>'}`;
+  if(role==='host'){$('again').onclick=startGame;$('lob').onclick=()=>{H.phase='lobby';hostLobby();pushLobby()}}
+}
+
+window.addEventListener('beforeunload',e=>{if(role==='host'&&H.phase!=='lobby'){e.preventDefault();e.returnValue=''}});
+menu();
+}
+</script>
+</body>
+</html>
