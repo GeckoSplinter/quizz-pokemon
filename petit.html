@@ -35,6 +35,7 @@ button:focus-visible{outline:4px solid var(--yellow);outline-offset:2px}
 .seg button[aria-pressed=true]{background:var(--yellow);color:#1b1b1b}
 .play{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;min-height:110px;margin-top:18px;background:var(--yellow);color:#1b1b1b;font-size:30px}
 .play svg{width:54px;height:54px}
+.vrow{display:flex;gap:8px}.vrow select{flex:1;font:inherit;font-size:16px;padding:10px;border-radius:12px;border:2px solid rgba(0,0,0,.2);background:var(--card);color:var(--ink)}.vrow button{width:56px;min-height:48px;display:grid;place-items:center;color:var(--red)}.vrow svg{width:28px;height:28px}
 .link{display:block;text-align:center;margin-top:18px;color:inherit}
 /* jeu */
 .dots{display:flex;justify-content:center;gap:6px;margin:2px 0 10px}
@@ -86,14 +87,19 @@ const SPK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path
 const PLAY='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>';
 
 /* voix */
-const sayName=n=>n.replace(/^M\. /,'Monsieur ').replace('♀',' femelle').replace('♂',' mâle').replace('Jr.','Junior').replace('Porygon2','Porygon 2').replace('Porygon-Z','Porygon Z');
-let voice=null;
-const pickVoice=()=>{try{const v=speechSynthesis.getVoices();voice=v.find(x=>/^fr[-_]FR/i.test(x.lang)&&/Amélie|Thomas|Audrey|Google/i.test(x.name))||v.find(x=>/^fr[-_]FR/i.test(x.lang))||v.find(x=>/^fr/i.test(x.lang))||null}catch(e){}};
+const PRON={"Pikachu": "Pikatchou", "Raichu": "Raïtchou", "Mew": "Miou", "Mewtwo": "Miou tou", "Nidoqueen": "Nidokouine", "Nidoking": "Nidokingue", "Nidorino": "Nidorino", "Ponyta": "Ponita", "Doduo": "Dodouo", "Kabuto": "Kabouto", "Kabutops": "Kaboutops", "Krabby": "Krabi", "Krabboss": "Krabosse", "Tentacool": "Tentacoule", "Tentacruel": "Tentacrouel", "Tauros": "Taurosse", "Noeunoeuf": "Neuneuf", "Noadkoko": "Noadkoko", "Kicklee": "Kikli", "Onix": "Onixe", "Arbok": "Arboque", "Paras": "Parasse", "Parasect": "Parassecte", "Persian": "Persiane", "Abra": "Abra", "Magmar": "Magmare", "Porygon": "Porigone", "Électhor": "Électore", "Kadabra": "Kadabra", "Smogo": "Smogo", "Mystherbe": "Mistèrbe", "Psykokwak": "Psikokouak", "Akwakwak": "Akouakouak", "Rattatac": "Ratatac", "Rattata": "Ratata", "Lokhlass": "Loklasse", "Métamorph": "Métamorphe", "Pichu": "Pitchou", "Hoothoot": "Houtoute", "Togepi": "Toguépi", "Togetic": "Toguétic", "Natu": "Natou", "Xatu": "Xatou", "Marill": "Marile", "Azumarill": "Azoumarile", "Yanma": "Yanma", "Girafarig": "Girafarigue", "Snubbull": "Sneubeule", "Granbull": "Granbeule", "Qwilfish": "Kouilfiche", "Teddiursa": "Téddiourssa", "Ursaring": "Oursaringue", "Phanpy": "Fanpi", "Donphan": "Donfane", "Steelix": "Stilix", "Lugia": "Lougia", "Ho-Oh": "Ho Ho", "Celebi": "Célébi", "Raikou": "Raïkou", "Entei": "Entéï", "Suicune": "Souicune", "Octillery": "Octilleri", "Lanturn": "Lanteurne", "Magby": "Magbi", "Élekid": "Élékide", "Wattouat": "Ouattouatte", "Zarbi": "Zarbi", "Qulbutoké": "Kulbutoké", "Porygon2": "Porigone 2", "Pomdepik": "Pomdepik", "Foretress": "Forétresse", "Insolourdo": "Insolourdo", "Arcko": "Arko", "Gardevoir": "Gardevoir", "Kirlia": "Kirlia", "Ninjask": "Ninjasque", "Skitty": "Skiti", "Delcatty": "Delkati", "Makuhita": "Makouhita", "Azurill": "Azourile", "Spoink": "Spoïnk", "Wailmer": "Ouailmeur", "Wailord": "Ouailorde", "Carvanha": "Carvagna", "Sharpedo": "Charpédo", "Cacnea": "Cacnéa", "Cacturne": "Cacteurne", "Tropius": "Tropiusse", "Kecleon": "Kékléon", "Relicanth": "Rélicante", "Lovdisc": "Lovdisque", "Latias": "Latiasse", "Latios": "Latiosse", "Kyogre": "Kiogre", "Groudon": "Groudone", "Rayquaza": "Rékouaza", "Jirachi": "Jiratchi", "Deoxys": "Déoxisse", "Regirock": "Réjirok", "Regice": "Réjaïsse", "Registeel": "Réjistile", "Anorith": "Anorite", "Ludicolo": "Loudicolo", "Absol": "Absole", "Munja": "Mounja", "Hariyama": "Hariyama", "Spinda": "Spinda", "Altaria": "Altaria", "Medhyèna": "Médiéna", "Grahyèna": "Graiéna", "Lilia": "Lilia", "Draby": "Drabi", "Gobou": "Gobou", "Laggron": "Laggrone", "Tylton": "Tiltone", "Pachirisu": "Patchirissou", "Riolu": "Riolou", "Lucario": "Loucario", "Togekiss": "Toguékisse", "Yanmega": "Yanméga", "Porygon-Z": "Porigone Z", "Dialga": "Dialga", "Palkia": "Palkia", "Heatran": "Hitrane", "Regigigas": "Réjiguigasse", "Giratina": "Guiratina", "Cresselia": "Crésélia", "Phione": "Fione", "Manaphy": "Manafi", "Darkrai": "Darkraï", "Shaymin": "Chaïmine", "Arceus": "Arcéusse", "Luxray": "Luxré", "Lixy": "Lixi", "Spiritomb": "Spiritombe", "Lockpin": "Lokpine", "Mime Jr.": "Mime Junior", "Hippopotas": "Hippopotasse", "Hippodocus": "Hippodocusse", "Rapion": "Rapione", "Coatox": "Coatoxe", "Blizzi": "Blizi", "Kranidos": "Kranidosse", "Charkos": "Charkosse", "Bastiodon": "Bastiodone", "Keunotor": "Keunotore", "Victini": "Victini", "Munna": "Mouna", "Mushana": "Moushana", "Zorua": "Zoroua", "Zoroark": "Zoroarque", "Emolga": "Émolga", "Reshiram": "Réchirame", "Zekrom": "Zékrome", "Kyurem": "Kiourème", "Keldeo": "Keldéo", "Meloetta": "Méloèta", "Genesect": "Jénésecte", "Lewsor": "Liousor", "Neitram": "Néitrame", "Tic": "Tik", "Clic": "Klik", "Cliticlic": "Klitiklik", "Judokrak": "Judokrak", "Karaclée": "Karaklé", "Tutafeh": "Toutafè", "Tutankafer": "Toutankafère", "Cryptéro": "Kriptéro", "Sorbébé": "Sorbébé", "Statitik": "Statitik", "Mygavolt": "Migavolte", "Anchwatt": "Anchouatte", "Ohmassacre": "Ommassacre", "Limaspeed": "Limaspide", "Kungfouine": "Koungfouine", "Shaofouine": "Chaofouine", "Scalpion": "Scalpione", "Frison": "Frisson", "Boréas": "Boréasse", "Fulguris": "Fulgurisse", "Démétéros": "Démétérosse", "Cobaltium": "Cobaltiome", "Terrakium": "Térakiome", "Viridium": "Viridiome", "Pyrax": "Piraxe", "Diamat": "Diamate", "Fermite": "Fermite", "Solochi": "Solotchi", "Chinchidou": "Tchintchidou", "Pashmilla": "Pachmila"};
+const sayName=n=>PRON[n]||n.replace(/^M\. /,'Monsieur ').replace('♀',' femelle').replace('♂',' mâle').replace('Jr.','Junior').replace('Porygon2','Porygon 2').replace('Porygon-Z','Porygon Z');
+let voice=null,voices=[];
+const vScore=v=>(/premium/i.test(v.name)?40:0)+(/enhanced|amélior|neural|natural|naturel/i.test(v.name)?30:0)+(/google/i.test(v.name)?15:0)+(/^fr[-_]FR/i.test(v.lang)?25:0)+(/Amélie|Thomas|Audrey|Aurélie|Marie/i.test(v.name)?5:0)-(/compact|eloquence|grandma|grandpa|jacques|rocko|shelley|flo|eddy|reed|sandy/i.test(v.name)?20:0);
+const pickVoice=()=>{try{voices=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a));
+  const want=store.get('pqp-voice','');voice=voices.find(v=>v.voiceURI===want)||voices[0]||null;
+  const sel=document.getElementById('voice');if(sel)fillVoices(sel)}catch(e){}};
+function fillVoices(sel){sel.innerHTML=voices.length?voices.map(v=>`<option value="${esc(v.voiceURI)}"${voice&&v.voiceURI===voice.voiceURI?' selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option>Voix par défaut</option>'}
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
 function say(text,onend){
   try{
     speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';if(voice)u.voice=voice;u.rate=.9;u.pitch=1.1;
+    const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';if(voice)u.voice=voice;u.rate=.92;u.pitch=1;
     const a=document.querySelector('.ask');if(a)a.classList.add('talk');
     u.onend=u.onerror=()=>{const a=document.querySelector('.ask');if(a)a.classList.remove('talk');if(onend)onend()};
     speechSynthesis.speak(u);
@@ -110,9 +116,15 @@ function home(){
     <div class="lbl">Générations (réglage pour les parents)</div>
     <div class="seg">${['1','2','3','4','5'].map(d=>`<button data-g="${d}" aria-pressed="${gen.includes(d)}">Gén. ${d}</button>`).join('')}</div>
     <p class="hint">${genPool(gen).length} Pokémon. La génération 1 contient les plus connus.</p>
+    <div class="lbl">Voix</div>
+    <div class="vrow"><select id="voice"></select><button id="vtest" aria-label="Tester la voix">${SPK}</button></div>
+    <p class="hint">Pour une voix plus naturelle sur iPhone ou iPad : Réglages › Accessibilité › Contenu énoncé › Voix › Français, puis télécharge une voix « Premium » ou « Améliorée » (par exemple Audrey ou Thomas, voix de France). Elle apparaîtra ici.</p>
     <button class="play" id="go" aria-label="Jouer">${PLAY} Jouer</button>
     <a class="link" href="./">Revenir au quiz des grands</a>`;
   app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const d=b.dataset.g,n=gen.includes(d)?gen.replace(d,''):gen+d;if(n){gen=normGen(n);store.set('pqp-gen',gen)}home()});
+  const sel=$('voice');fillVoices(sel);
+  sel.onchange=()=>{voice=voices.find(v=>v.voiceURI===sel.value)||voice;store.set('pqp-voice',sel.value);say('Où est '+sayName('Pikachu')+' ?')};
+  $('vtest').onclick=()=>say('Où est '+sayName('Pikachu')+' ?');
   $('go').onclick=start;
 }
 function start(){
