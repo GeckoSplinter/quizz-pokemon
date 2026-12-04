@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Quiz Pokémon">
+<meta name="theme-color" content="#d7263d">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Quiz Pokémon · Petits</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--screen:light-dark(#e8f6d4,#1d2b1a);--ink:light-dark(#1b1b1b,#f3f3f3);--card:light-dark(#ffffff,#2a2a2a);--yellow:#ffcb05;--ok:#2bb24c;--ko:#c1121f;--red:#d7263d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:var(--screen);color:var(--ink);font:18px/1.4 Fredoka,system-ui,sans-serif;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.top{background:var(--red);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 16px) 10px calc(env(safe-area-inset-left) + 16px)}
+.top h1{margin:0;font-size:22px}
+.homebtn{margin-left:auto;font:inherit;font-weight:700;font-size:15px;border:0;border-radius:999px;padding:8px 14px;background:rgba(255,255,255,.22);color:#fff;cursor:pointer}
+main{flex:1;display:flex;flex-direction:column;width:100%;max-width:900px;margin:0 auto;padding:14px calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 14px)}
+button{font:inherit;font-weight:700;border:0;border-radius:16px;cursor:pointer;color:var(--ink);background:var(--card);box-shadow:0 4px 0 rgba(0,0,0,.25)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+button:focus-visible{outline:4px solid var(--yellow);outline-offset:2px}
+.big{font-size:30px;font-weight:700;text-align:center;line-height:1.1;margin:8px 0}
+.msg{text-align:center;margin:6px 0}
+.hint{font-size:14px;opacity:.75;text-align:center;margin:6px 0 0}
+.lbl{font-weight:700;margin:14px 0 6px}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.seg button{min-height:48px;font-size:14px;white-space:nowrap;padding:6px 2px}
+.seg button[aria-pressed=true]{background:var(--yellow);color:#1b1b1b}
+.play{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;min-height:110px;margin-top:18px;background:var(--yellow);color:#1b1b1b;font-size:30px}
+.play svg{width:54px;height:54px}
+.link{display:block;text-align:center;margin-top:18px;color:inherit}
+/* jeu */
+.dots{display:flex;justify-content:center;gap:6px;margin:2px 0 10px}
+.dots i{width:14px;height:14px;border-radius:50%;background:rgba(0,0,0,.15)}
+.dots i.on{background:var(--yellow)}.dots i.cur{outline:3px solid var(--ink)}
+.ask{display:flex;align-items:center;gap:12px;width:100%;min-height:76px;padding:10px 16px;font-size:24px;background:var(--card)}
+.ask svg{width:44px;height:44px;flex:none;color:var(--red)}
+.ask span{flex:1;text-align:left}
+.ask.talk svg{animation:pulse .6s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.18)}}
+.grid{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;min-height:320px}
+.card{position:relative;padding:8px;border-radius:22px;background:var(--card);overflow:hidden;transition:transform .2s,opacity .3s}
+.card img{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain;pointer-events:none}
+.card.good{background:var(--ok);transform:scale(1.04)}
+.card.bad{animation:shake .4s;opacity:.35}
+.card.fade{opacity:.25}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.star{position:absolute;top:6px;right:10px;font-size:40px;color:var(--yellow);text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.stars{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:16px 0;font-size:44px;line-height:1}
+.stars span{color:rgba(0,0,0,.15)}.stars span.on{color:var(--yellow);text-shadow:0 2px 0 rgba(0,0,0,.25)}
+@media(min-width:700px){.grid{gap:18px}.ask{font-size:30px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Quiz Pokémon · Petits</h1>
+  <button class="homebtn" id="homebtn">Accueil</button>
+</header>
+<main id="app"></main>
+<script src="names.js"></script>
+<script>
+{
+const NAMES=window.POKE_NAMES,ROUND=10;
+const app=document.getElementById('app');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const HOSTS=['https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/','https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'];
+const srcs=id=>[...HOSTS.map(h=>`${h}other/official-artwork/${id}.png`),...HOSTS.map(h=>`${h}${id}.png`)];
+const loadImg=(img,id)=>{const list=srcs(id);let k=0;img.referrerPolicy='no-referrer';img.onerror=()=>{k++;if(k<list.length)img.src=list[k]};img.src=list[0]};
+const GENR={'1':[1,151],'2':[152,251],'3':[252,386],'4':[387,493],'5':[494,649]};
+const normGen=g=>{const s=[...new Set(String(g||'').replace(/[^1-5]/g,'').split(''))].sort().join('');return s||'1'};
+const genPool=g=>{const a=[];for(const d of normGen(g)){const r=GENR[d];for(let i=r[0];i<=r[1];i++)a.push(i)}return a};
+let gen=normGen(store.get('pqp-gen','1'));
+
+const SPK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const PLAY='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>';
+
+/* voix */
+const sayName=n=>n.replace(/^M\. /,'Monsieur ').replace('♀',' femelle').replace('♂',' mâle').replace('Jr.','Junior').replace('Porygon2','Porygon 2').replace('Porygon-Z','Porygon Z');
+let voice=null;
+const pickVoice=()=>{try{const v=speechSynthesis.getVoices();voice=v.find(x=>/^fr[-_]FR/i.test(x.lang)&&/Amélie|Thomas|Audrey|Google/i.test(x.name))||v.find(x=>/^fr[-_]FR/i.test(x.lang))||v.find(x=>/^fr/i.test(x.lang))||null}catch(e){}};
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+function say(text,onend){
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';if(voice)u.voice=voice;u.rate=.9;u.pitch=1.1;
+    const a=document.querySelector('.ask');if(a)a.classList.add('talk');
+    u.onend=u.onerror=()=>{const a=document.querySelector('.ask');if(a)a.classList.remove('talk');if(onend)onend()};
+    speechSynthesis.speak(u);
+  }catch(e){if(onend)onend()}
+}
+
+/* écrans */
+let S=null,timer=null;
+function home(){
+  clearTimeout(timer);try{speechSynthesis.cancel()}catch(e){}S=null;
+  app.innerHTML=`
+    <p class="big">Où est le Pokémon ?</p>
+    <p class="msg">Une voix dit le nom d’un Pokémon. Touche la bonne image ! Pas besoin de savoir lire.</p>
+    <div class="lbl">Générations (réglage pour les parents)</div>
+    <div class="seg">${['1','2','3','4','5'].map(d=>`<button data-g="${d}" aria-pressed="${gen.includes(d)}">Gén. ${d}</button>`).join('')}</div>
+    <p class="hint">${genPool(gen).length} Pokémon. La génération 1 contient les plus connus.</p>
+    <button class="play" id="go" aria-label="Jouer">${PLAY} Jouer</button>
+    <a class="link" href="./">Revenir au quiz des grands</a>`;
+  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const d=b.dataset.g,n=gen.includes(d)?gen.replace(d,''):gen+d;if(n){gen=normGen(n);store.set('pqp-gen',gen)}home()});
+  $('go').onclick=start;
+}
+function start(){
+  const pool=genPool(gen);
+  S={i:0,stars:0,qs:shuffle(pool).slice(0,ROUND).map(id=>({id,cards:shuffle([id,...shuffle(pool.filter(x=>x!==id)).slice(0,3)]),miss:0}))};
+  question();
+}
+function dots(){return `<div class="dots">${S.qs.map((q,i)=>`<i class="${i<S.i&&q.won?'on':''}${i===S.i?' cur':''}"></i>`).join('')}</div>`}
+function question(){
+  const q=S.qs[S.i],name=NAMES[q.id-1];
+  q.done=false;
+  app.innerHTML=`${dots()}
+    <button class="ask" id="ask" aria-label="Réécouter">${SPK}<span>Où est ${esc(name)} ?</span></button>
+    <div class="grid">${q.cards.map(id=>`<button class="card" data-id="${id}" aria-label="Pokémon"><img alt=""></button>`).join('')}</div>`;
+  app.querySelectorAll('.card').forEach(c=>{loadImg(c.querySelector('img'),+c.dataset.id);c.onclick=()=>pick(c)});
+  $('ask').onclick=()=>say(`Où est ${sayName(name)} ?`);
+  say(`Où est ${sayName(name)} ?`);
+}
+const CHEERS=['Bravo !','Super !','Génial !','Bien joué !','Tu es trop fort !'];
+function pick(c){
+  const q=S.qs[S.i];if(q.done)return;
+  const id=+c.dataset.id,name=NAMES[q.id-1];
+  if(id===q.id){
+    q.done=true;q.won=q.miss===0;if(q.won)S.stars++;
+    c.classList.add('good');if(q.won)c.insertAdjacentHTML('beforeend','<span class="star">★</span>');
+    app.querySelectorAll('.card').forEach(x=>{if(x!==c)x.classList.add('fade')});
+    say(`${CHEERS[Math.floor(Math.random()*CHEERS.length)]} C’est ${sayName(name)} !`,()=>{clearTimeout(timer);timer=setTimeout(next,500)});
+    clearTimeout(timer);timer=setTimeout(next,5000);
+  }else{
+    if(c.classList.contains('bad'))return;
+    q.miss++;c.classList.add('bad');c.disabled=true;
+    say(`Non, ça c’est ${sayName(NAMES[id-1])}. Essaie encore ! Où est ${sayName(name)} ?`);
+  }
+}
+function next(){
+  clearTimeout(timer);if(!S)return;
+  S.i++;if(S.i<ROUND)question();else end();
+}
+function end(){
+  const n=S.stars;
+  app.innerHTML=`${dots()}
+    <p class="big">Bravo !</p>
+    <div class="stars" aria-label="${n} étoiles sur ${ROUND}">${Array.from({length:ROUND},(_,i)=>`<span class="${i<n?'on':''}">★</span>`).join('')}</div>
+    <p class="msg">${n} étoile${n>1?'s':''} sur ${ROUND}</p>
+    <button class="play" id="again" aria-label="Rejouer">${PLAY} Rejouer</button>`;
+  say(n===ROUND?'Incroyable ! Tu as trouvé tous les Pokémon du premier coup !':`Bravo ! Tu as gagné ${n} étoile${n>1?'s':''} !`);
+  $('again').onclick=start;
+}
+$('homebtn').onclick=()=>{if(S)home();else location.href='./'};
+home();
+}
+</script>
+</body>
+</html>

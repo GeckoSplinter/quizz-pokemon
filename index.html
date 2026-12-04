@@ -96,6 +96,8 @@ body{padding:0;display:block;background:var(--screen)}
 .ov p{font-size:19px;font-weight:700;margin:0 0 6px}
 
 .seg button[data-g]{white-space:nowrap;font-size:14px;padding:6px 2px}
+
+a.main.petit{background:#2bb24c}
 </style>
 </head>
 <body>
@@ -182,6 +184,7 @@ function home(){
     </div>
     <button class="main" id="go">Jouer !</button>
     <a class="main multi" href="multi.html">Jouer à plusieurs</a>
+    <a class="main multi petit" href="petit.html">Mode Petits (sans lire)</a>
     <p class="hint" id="best"></p>`;
   const b=store.get(bestKey(),null);
   document.getElementById('best').textContent=b===null?'':`Meilleur score : ${b} points`;
