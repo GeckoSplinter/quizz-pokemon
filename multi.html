@@ -50,6 +50,10 @@ input{font:inherit;font-size:20px;width:100%;padding:12px 14px;border-radius:12p
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
 .chip{background:var(--btn);border-radius:999px;padding:6px 14px;font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.2)}
 .chip.off{opacity:.45}
+.board .g.neg{color:var(--ko)}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;background:var(--btn);border-radius:12px;padding:10px 12px;margin-top:8px;font-weight:700}
+.sl b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.sl input{grid-column:1/-1;width:100%;height:32px;accent-color:#c78b00}
 .chip .lv{font-size:12px;font-weight:500;opacity:.7;margin-left:6px}
 .lvl button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;min-height:58px}
 .lvl button small{font-size:12px;font-weight:500;opacity:.75}
@@ -173,13 +177,14 @@ const normGen=g=>{g=String(g||'');if(g==='all'||!g)return '123';const s=[...new 
 const genPool=g=>{const a=[];for(const d of normGen(g)){const r=GENR[d];for(let i=r[0];i<=r[1];i++)a.push(i)}return a};
 const genHtml=g=>{g=normGen(g);return `<div class="seg" style="grid-template-columns:repeat(5,minmax(0,1fr))">${['1','2','3','4','5'].map(d=>`<button data-g="${d}" aria-pressed="${g.includes(d)}">Gén. ${d}</button>`).join('')}</div><p class="hint" style="margin-top:4px">${genPool(g).length} Pokémon${g.length>1?' (Gén. '+g.split('').join(' + ')+')':''}. Touche plusieurs générations pour les combiner.</p>`};
 const toggleGen=(g,d)=>{g=normGen(g);const n=g.includes(d)?g.replace(d,''):g+d;return n?normGen(n):g};
-const BAL={off:{enfant:1,adulte:1},leger:{enfant:1.25,adulte:.8},fort:{enfant:1.5,adulte:.6}};
-const settings=Object.assign({gen:'123',mode:'normal',bal:'leger'},store.get('pqm-settings',{}));settings.gen=normGen(settings.gen);
+const settings=Object.assign({gen:'123',mode:'normal',fake:'on',bonusK:25,malusA:20,penA:0},store.get('pqm-settings',{}));settings.gen=normGen(settings.gen);
+if(settings.bal){const m={off:[0,0],leger:[25,20],fort:[50,40]}[settings.bal]||[25,20];settings.bonusK=m[0];settings.malusA=m[1];delete settings.bal}
+const clampSet=()=>{settings.bonusK=Math.max(0,Math.min(100,+settings.bonusK||0));settings.malusA=Math.max(0,Math.min(80,+settings.malusA||0));settings.penA=Math.max(0,Math.min(500,+settings.penA||0))};clampSet();
 me.level=store.get('pqm-level','enfant')==='adulte'?'adulte':'enfant';
-const setKey=lv=>lv==='adulte'?'dur':'normal';
+const setKey=lv=>lv==='adulte'&&settings.fake!=='off'?'dur':'normal';
 const levelSeg=()=>`<div class="lbl">Ton niveau</div><div class="seg lvl" style="grid-template-columns:repeat(2,minmax(0,1fr))">
   <button data-l="enfant" aria-pressed="${me.level==='enfant'}">Enfant<small>4 vrais noms</small></button>
-  <button data-l="adulte" aria-pressed="${me.level==='adulte'}">Adulte<small>faux noms pièges</small></button></div>`;
+  <button data-l="adulte" aria-pressed="${me.level==='adulte'}">Adulte<small>plus difficile</small></button></div>`;
 function bindLevel(){app.querySelectorAll('.lvl button').forEach(b=>b.onclick=()=>{
   me.level=b.dataset.l;store.set('pqm-level',me.level);
   app.querySelectorAll('.lvl button').forEach(x=>x.setAttribute('aria-pressed',x===b));
@@ -268,10 +273,11 @@ function hostAnswer(pid,d){
   if(H.phase!=='question'||d.n!==H.n||H.answers.has(pid))return;
   const q=H.qs[H.n],k=Number.isInteger(d.k)?d.k:-1,ms=Math.max(0,Math.min(LIMIT*1000,+d.ms||0));
   const p=H.players.get(pid),correct=q.sets[setKey(p&&p.level)].correct;
+  const adult=p&&p.level==='adulte';
   const base=k===correct?500+Math.round(500*(1-ms/(LIMIT*1000))):0;
-  const mult=(BAL[settings.bal]||BAL.off)[p&&p.level==='adulte'?'adulte':'enfant'];
-  const pts=Math.round(base*mult);
-  H.answers.set(pid,{k,pts,base,bonus:pts-base});
+  let pts=base?Math.round(base*(adult?1-settings.malusA/100:1+settings.bonusK/100)):0;
+  if(!base&&k>=0&&adult)pts=-settings.penA;
+  H.answers.set(pid,{k,pts,base,bonus:base?pts-base:0});
   const total=[...H.players.values()].filter(p=>p.connected).length;
   broadcast({t:'count',n:H.n,answered:H.answers.size,total});
   checkAll();
@@ -306,7 +312,7 @@ function reveal(){
   if(H.phase!=='question')return;
   clearTimeout(H.timer);H.phase='reveal';
   const q=H.qs[H.n],gains={};
-  for(const [pid,p] of H.players){const a=H.answers.get(pid)||{k:-1,pts:0};p.score+=a.pts;gains[pid]=a}
+  for(const [pid,p] of H.players){const a=H.answers.get(pid)||{k:-1,pts:0};p.score=Math.max(0,p.score+a.pts);gains[pid]=a}
   const board=ranking().map(p=>{const a=gains[p.pid]||{k:-1,pts:0,bonus:0};return {...p,gain:a.pts,bonus:a.bonus||0,k:a.k}});
   H.lastMsg={t:'reveal',n:H.n,total:ROUND,id:q.id,name:NAMES[q.id-1],board};
   broadcast(H.lastMsg);
@@ -327,9 +333,13 @@ function hostLobby(){
     <div class="lbl">Générations</div><div id="gens">${genHtml(settings.gen)}</div>
     <div class="lbl">Mode</div>${seg('mode',[['normal','Image'],['ombre','Silhouette']])}
     ${levelSeg()}
-    <p class="hint" style="margin-top:4px">Chaque joueur choisit son niveau : les enfants ont 4 vrais noms, les adultes des faux noms pièges.</p>
-    <div class="lbl">Bonus enfants / malus adultes</div>${seg('bal',[['off','Aucun'],['leger','Léger'],['fort','Fort']])}
-    <p class="hint" style="margin-top:4px" id="balhint"></p>
+    <div class="lbl">Propositions pour les adultes</div>${seg('fake',[['on','Faux noms pièges'],['off','Vrais noms']])}
+    <p class="hint" style="margin-top:4px" id="fakehint"></p>
+    <div class="lbl">Points</div>
+    <label class="sl"><span>Bonus enfants</span><b id="v-bonusK"></b><input type="range" min="0" max="100" step="5" data-s="bonusK" value="${settings.bonusK}"></label>
+    <label class="sl"><span>Malus adultes</span><b id="v-malusA"></b><input type="range" min="0" max="80" step="5" data-s="malusA" value="${settings.malusA}"></label>
+    <label class="sl"><span>Erreur d’un adulte</span><b id="v-penA"></b><input type="range" min="0" max="500" step="50" data-s="penA" value="${settings.penA}"></label>
+    <p class="hint" style="margin-top:4px">Le bonus et le malus s’appliquent aux bonnes réponses. L’erreur retire des points à un adulte qui se trompe (pas s’il est trop lent). Le score ne descend jamais sous 0.</p>
     <button class="main" id="go">Lancer la partie !</button>
     <p class="hint">${ROUND} questions, ${LIMIT} s par question. Bonne réponse : de 500 à 1 000 points selon la rapidité.</p>`;
   try{new QRCode($('qr'),{text:url,width:256,height:256,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent=url}
@@ -338,8 +348,11 @@ function hostLobby(){
   bindGen();
   app.querySelectorAll('.seg:not(.lvl) button[data-k]').forEach(b=>b.onclick=()=>{settings[b.dataset.k]=b.dataset.v;store.set('pqm-settings',settings);
     b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-  const bh=()=>{const b=BAL[settings.bal];$('balhint').textContent=settings.bal==='off'?'Tout le monde gagne les mêmes points.':`Enfants : +${Math.round((b.enfant-1)*100)} % de points. Adultes : −${Math.round((1-b.adulte)*100)} % de points.`};
-  bh();app.querySelectorAll('[data-k=bal]').forEach(b=>b.addEventListener('click',bh));
+  const fh=()=>{$('fakehint').textContent=settings.fake==='off'?'Les adultes ont 4 vrais noms, comme les enfants.':'Les adultes ont 1 vrai nom et 3 faux noms qui lui ressemblent.'};
+  fh();app.querySelectorAll('[data-k=fake]').forEach(b=>b.addEventListener('click',fh));
+  const fmt={bonusK:v=>v?`+${v} %`:'aucun',malusA:v=>v?`−${v} %`:'aucun',penA:v=>v?`−${v} pts`:'aucune pénalité'};
+  app.querySelectorAll('[data-s]').forEach(r=>{const k=r.dataset.s,show=()=>{$('v-'+k).textContent=fmt[k](settings[k])};show();
+    r.oninput=()=>{settings[k]=+r.value;show()};r.onchange=()=>{clampSet();store.set('pqm-settings',settings)}});
   $('go').onclick=startGame;
   renderChips(playerList());
 }
@@ -433,7 +446,7 @@ function pick(k){
 function boardHtml(board,showGain){
   const meIdx=board.findIndex(p=>p.pid===me.pid);
   const rows=board.map((p,i)=>({...p,rank:i+1})).filter((p,i)=>i<5||p.pid===me.pid);
-  return `<ul class="board">${rows.map(p=>`<li class="${p.pid===me.pid?'me':''}"><span>${p.rank}</span><span>${esc(p.name)}</span><span class="g">${showGain&&p.gain?'+'+p.gain:''}</span><span class="s">${p.score}</span></li>`).join('')}</ul>`;
+  return `<ul class="board">${rows.map(p=>`<li class="${p.pid===me.pid?'me':''}"><span>${p.rank}</span><span>${esc(p.name)}</span><span class="g${p.gain<0?' neg':''}">${showGain&&p.gain?(p.gain>0?'+':'')+p.gain:''}</span><span class="s">${p.score}</span></li>`).join('')}</ul>`;
 }
 function showReveal(m){
   stopTimer();V.phase='reveal';
@@ -446,6 +459,7 @@ function showReveal(m){
     <p class="msg" style="margin:0">C’était <b>${esc(m.name)}</b></p>
     <p class="res ${good?'ok':'ko'}">${good?'+'+mine.gain:mine.k<0?'Trop tard !':'Raté !'}</p>
     ${good&&mine.bonus?`<p class="msg" style="margin:0;font-size:15px">${mine.bonus>0?`dont bonus enfant +${mine.bonus}`:`malus adulte ${mine.bonus}`}</p>`:''}
+    ${mine.gain<0?`<p class="msg" style="margin:0;font-size:15px;color:var(--ko)">Erreur : ${mine.gain} points</p>`:''}
     <p class="msg" style="margin:0">${rank?`Tu es ${rank===1?'1er':rank+'e'} sur ${m.board.length}`:''}</p>
     ${boardHtml(m.board,true)}
     ${role==='host'?`<button class="main" id="next">${m.n+1<m.total?'Question suivante':'Voir le podium'}</button>`:'<p class="hint">L’hôte va lancer la suite…</p>'}`;
