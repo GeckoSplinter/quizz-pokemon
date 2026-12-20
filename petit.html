@@ -58,6 +58,9 @@ button:focus-visible{outline:4px solid var(--yellow);outline-offset:2px}
 .stars span{color:rgba(0,0,0,.15)}.stars span.on{color:var(--yellow);text-shadow:0 2px 0 rgba(0,0,0,.25)}
 @media(min-width:700px){.grid{gap:18px}.ask{font-size:30px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:20px;z-index:10}
+.ov>div{background:var(--screen);border-radius:18px;padding:20px;max-width:360px;width:100%;text-align:center}
+.ov p{font-size:20px;font-weight:700;margin:0}
 </style>
 </head>
 <body>
@@ -173,7 +176,12 @@ function end(){
   say(n===ROUND?'Incroyable ! Tu as trouvé tous les Pokémon du premier coup !':`Bravo ! Tu as gagné ${n} étoile${n>1?'s':''} !`);
   $('again').onclick=start;
 }
-$('homebtn').onclick=()=>{if(S)home();else location.href='./'};
+const askConfirm=(text,yes,cb)=>{const o=document.createElement('div');o.className='ov';
+  o.innerHTML='<div><p></p><button class="play" data-y style="min-height:64px;font-size:22px"></button><button data-n style="width:100%;min-height:56px;margin-top:10px">Continuer à jouer</button></div>';
+  o.querySelector('p').textContent=text;o.querySelector('[data-y]').textContent=yes;
+  o.querySelector('[data-y]').onclick=()=>{o.remove();cb()};o.querySelector('[data-n]').onclick=()=>o.remove();
+  o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o)};
+$('homebtn').onclick=()=>{if(S)askConfirm('Revenir à l’accueil ?','Oui, accueil',()=>location.href='./');else location.href='./'};
 home();
 }
 </script>

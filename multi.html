@@ -50,6 +50,10 @@ input{font:inherit;font-size:20px;width:100%;padding:12px 14px;border-radius:12p
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
 .chip{background:var(--btn);border-radius:999px;padding:6px 14px;font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.2)}
 .chip.off{opacity:.45}
+.cd{flex:1;display:grid;place-content:center;text-align:center;min-height:50vh}
+.cd p{font-size:26px;font-weight:700;margin:0}
+.cd b{font-size:140px;line-height:1;color:var(--ko);animation:pop .9s ease-out}
+@keyframes pop{from{transform:scale(1.6);opacity:0}30%{opacity:1}to{transform:scale(1)}}
 .board .g.neg{color:var(--ko)}
 .sl{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;background:var(--btn);border-radius:12px;padding:10px 12px;margin-top:8px;font-weight:700}
 .sl b{font-variant-numeric:tabular-nums;color:var(--ink)}
@@ -122,7 +126,7 @@ body{padding:0;display:block;background:var(--screen)}
   <div class="top">
     <span class="lens"></span>
     
-    <h1>Quiz Pokémon · multijoueur</h1>
+    <h1>Quiz multijoueur</h1>
     <button class="homebtn" id="homebtn">Accueil</button>
   </div>
   <section class="screen" id="app"></section>
@@ -302,7 +306,7 @@ function nextQ(){
   if(H.n>=ROUND){hostEnd();return}
   H.answers.clear();H.phase='question';
   const q=H.qs[H.n];
-  clearTimeout(H.timer);H.timer=setTimeout(reveal,(LIMIT+GRACE)*1000);
+  clearTimeout(H.timer);H.timer=setTimeout(reveal,(LIMIT+GRACE+COUNT)*1000);
   for(const p of H.players.values())if(p.conn&&p.connected)try{p.conn.send(qMsg(p.level))}catch(e){}
   view(qMsg(me.level));
 }
@@ -394,7 +398,7 @@ function playerLobby(list){
 
 /* ---------- affichage commun ---------- */
 let T=null;
-const stopTimer=()=>{if(T){T.done=true;cancelAnimationFrame(T.raf);clearTimeout(T.safe);T=null}};
+const stopTimer=()=>{clearTimeout(CD);if(T){T.done=true;cancelAnimationFrame(T.raf);clearTimeout(T.safe);T=null}};
 function sendAnswer(k,ms){
   const n=V.q.n;
   if(role==='host')hostAnswer('host',{n,k,ms});
@@ -416,7 +420,18 @@ function view(msg){
     case 'end':showEnd(msg);break;
   }
 }
+let CD=null;const COUNT=3;
 function showQuestion(q){
+  stopTimer();keepAwake();
+  V.phase='countdown';V.q=q;V.answered=true;
+  const pre=new Image();loadImg(pre,q.id);
+  let n=COUNT;
+  app.innerHTML=`<div class="bar"><span>Question ${q.n+1} / ${q.total}</span><span>${esc(me.name)}</span></div>
+    <div class="cd"><p>Prêts ?</p><b id="cdn">${n}</b></div>`;
+  const step=()=>{n--;if(V.q!==q)return;if(n<=0){renderQuestion(q);return}const el=$('cdn');if(el){el.textContent=n;el.style.animation='none';void el.offsetWidth;el.style.animation=''}CD=setTimeout(step,1000)};
+  CD=setTimeout(step,1000);
+}
+function renderQuestion(q){
   stopTimer();keepAwake();
   V.phase='question';V.q=q;V.answered=false;V.pick=-1;
   app.innerHTML=`
@@ -489,9 +504,9 @@ function leave(){stopTimer();clearTimeout(H.timer);clearTimeout(joinTimer);const
   if(wake)try{wake.release()}catch(e){}
   menu()}
 $('homebtn').onclick=()=>{
-  if(!role){menu();return}
-  if(role==='host')askConfirm('Revenir à l’accueil ?','La partie s’arrêtera pour tous les joueurs.','Oui, arrêter la partie',leave);
-  else askConfirm('Quitter la partie ?','Tu pourras la rejoindre à nouveau avec le même pseudo.','Oui, quitter',leave)};
+  if(!role){location.href='./';return}
+  if(role==='host')askConfirm('Revenir à l’accueil ?','La partie s’arrêtera pour tous les joueurs.','Oui, arrêter la partie',()=>{leave();setTimeout(()=>location.href='./',400)});
+  else askConfirm('Quitter la partie ?','Tu pourras la rejoindre à nouveau avec le même pseudo.','Oui, quitter',()=>{leave();location.href='./'})};
 menu();
 }
 </script>
