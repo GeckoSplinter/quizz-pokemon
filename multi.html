@@ -119,6 +119,12 @@ body{padding:0;display:block;background:var(--screen)}
 .ov p{font-size:19px;font-weight:700;margin:0 0 6px}
 
 .seg button[data-g]{white-space:nowrap;font-size:14px;padding:6px 2px}
+
+.askq{text-align:center;font-weight:700;font-size:19px;margin:4px 0 8px}
+.ans button b{font-weight:700}
+.pic.evo-q{flex:0 0 22vh;min-height:120px}
+.ans.evo button{flex-direction:column;justify-content:center;gap:2px;padding:6px;min-height:0}
+.ans.evo img{width:100%;height:14vh;min-height:70px;max-height:160px;object-fit:contain;background:rgba(255,255,255,.85);border-radius:10px}
 </style>
 </head>
 <body>
@@ -134,6 +140,7 @@ body{padding:0;display:block;background:var(--screen)}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="names.js"></script>
+<script src="quiz-data.js"></script>
 <script>
 {
 const NAMES=window.POKE_NAMES,LIMIT=10,ROUND=10,PREFIX='geckoquizpkmn-',GRACE=5;
@@ -181,7 +188,7 @@ const normGen=g=>{g=String(g||'');if(g==='all'||!g)return '123';const s=[...new 
 const genPool=g=>{const a=[];for(const d of normGen(g)){const r=GENR[d];for(let i=r[0];i<=r[1];i++)a.push(i)}return a};
 const genHtml=g=>{g=normGen(g);return `<div class="seg" style="grid-template-columns:repeat(5,minmax(0,1fr))">${['1','2','3','4','5'].map(d=>`<button data-g="${d}" aria-pressed="${g.includes(d)}">Gén. ${d}</button>`).join('')}</div><p class="hint" style="margin-top:4px">${genPool(g).length} Pokémon${g.length>1?' (Gén. '+g.split('').join(' + ')+')':''}. Touche plusieurs générations pour les combiner.</p>`};
 const toggleGen=(g,d)=>{g=normGen(g);const n=g.includes(d)?g.replace(d,''):g+d;return n?normGen(n):g};
-const settings=Object.assign({gen:'123',mode:'normal',fake:'on',bonusK:25,malusA:20,penA:0},store.get('pqm-settings',{}));settings.gen=normGen(settings.gen);
+const settings=Object.assign({gen:'123',mode:'normal',fake:'on',bonusK:25,malusA:20,penA:0,kinds:'nte'},store.get('pqm-settings',{}));settings.gen=normGen(settings.gen);settings.kinds=PQD.normKinds(settings.kinds);
 if(settings.bal){const m={off:[0,0],leger:[25,20],fort:[50,40]}[settings.bal]||[25,20];settings.bonusK=m[0];settings.malusA=m[1];delete settings.bal}
 const clampSet=()=>{settings.bonusK=Math.max(0,Math.min(100,+settings.bonusK||0));settings.malusA=Math.max(0,Math.min(80,+settings.malusA||0));settings.penA=Math.max(0,Math.min(500,+settings.penA||0))};clampSet();
 me.level=store.get('pqm-level','enfant')==='adulte'?'adulte':'enfant';
@@ -291,12 +298,18 @@ function checkAll(){
   const waiting=[...H.players.entries()].some(([pid,p])=>p.connected&&!H.answers.has(pid));
   if(!waiting)setTimeout(reveal,600);
 }
-function startGame(){
+let preparing=false;
+async function startGame(){
+  if(preparing)return;preparing=true;
+  const btn=$('go'),ag=$('again');for(const b of [btn,ag])if(b){b.disabled=true;b.textContent='Préparation des questions…'}
   const pool=genPool(settings.gen);
-  const mk=(id,wrong)=>{const choices=shuffle([NAMES[id-1],...wrong]);return {choices,correct:choices.indexOf(NAMES[id-1])}};
-  H.qs=shuffle(pool).slice(0,ROUND).map(id=>({id,sets:{
+  const mk=(id,wrong)=>{const names=shuffle([NAMES[id-1],...wrong]);return {choices:names.map(n=>({name:n})),correct:names.indexOf(NAMES[id-1])}};
+  let qs;
+  try{qs=await PQD.prepare(settings.kinds,pool,ROUND,id=>({ask:'Qui est-ce ?',sets:{
     normal:mk(id,shuffle(pool.filter(x=>x!==id)).slice(0,3).map(x=>NAMES[x-1])),
-    dur:mk(id,fakes(id,pool))}}));
+    dur:mk(id,fakes(id,pool))}}))}finally{preparing=false}
+  if(role!=='host')return;
+  H.qs=qs.map(q=>{if(q.kind==='n')return q;const set={choices:q.choices.map(({ok,...r})=>r),correct:q.choices.findIndex(c=>c.ok)};return {...q,sets:{normal:set,dur:set}}});
   for(const p of H.players.values()){p.score=0}
   for(const [pid,p] of [...H.players])if(!p.connected&&pid!=='host')H.players.delete(pid);
   H.n=-1;nextQ();
@@ -310,7 +323,7 @@ function nextQ(){
   for(const p of H.players.values())if(p.conn&&p.connected)try{p.conn.send(qMsg(p.level))}catch(e){}
   view(qMsg(me.level));
 }
-const qMsg=lv=>{const q=H.qs[H.n];return {t:'q',n:H.n,total:ROUND,id:q.id,choices:q.sets[setKey(lv)].choices,mode:settings.mode}};
+const qMsg=lv=>{const q=H.qs[H.n];return {t:'q',n:H.n,total:ROUND,id:q.id,kind:q.kind,ask:q.ask,choices:q.sets[setKey(lv)].choices,mode:settings.mode}};
 const ranking=()=>playerList().sort((a,b)=>b.score-a.score);
 function reveal(){
   if(H.phase!=='question')return;
@@ -318,7 +331,7 @@ function reveal(){
   const q=H.qs[H.n],gains={};
   for(const [pid,p] of H.players){const a=H.answers.get(pid)||{k:-1,pts:0};p.score=Math.max(0,p.score+a.pts);gains[pid]=a}
   const board=ranking().map(p=>{const a=gains[p.pid]||{k:-1,pts:0,bonus:0};return {...p,gain:a.pts,bonus:a.bonus||0,k:a.k}});
-  H.lastMsg={t:'reveal',n:H.n,total:ROUND,id:q.id,name:NAMES[q.id-1],board};
+  H.lastMsg={t:'reveal',n:H.n,total:ROUND,id:q.id,name:NAMES[q.id-1],kind:q.kind,reveal:q.reveal||'',board};
   broadcast(H.lastMsg);
 }
 function hostEnd(){H.phase='end';H.lastMsg={t:'end',board:ranking()};broadcast(H.lastMsg)}
@@ -334,6 +347,8 @@ function hostLobby(){
     <p class="code">${esc(H.code)}</p>
     <div class="lbl">Joueurs (<span id="nb">0</span>)</div>
     <div class="chips" id="chips"></div>
+    <div class="lbl">Questions</div><div id="kinds">${PQD.kindsHtml(settings.kinds)}</div>
+    <p class="hint" style="margin-top:4px">Nom, type ou évolution : choisis-en une ou plusieurs, elles seront mélangées.</p>
     <div class="lbl">Générations</div><div id="gens">${genHtml(settings.gen)}</div>
     <div class="lbl">Mode</div>${seg('mode',[['normal','Image'],['ombre','Silhouette']])}
     ${levelSeg()}
@@ -357,6 +372,8 @@ function hostLobby(){
   const fmt={bonusK:v=>v?`+${v} %`:'aucun',malusA:v=>v?`−${v} %`:'aucun',penA:v=>v?`−${v} pts`:'aucune pénalité'};
   app.querySelectorAll('[data-s]').forEach(r=>{const k=r.dataset.s,show=()=>{$('v-'+k).textContent=fmt[k](settings[k])};show();
     r.oninput=()=>{settings[k]=+r.value;show()};r.onchange=()=>{clampSet();store.set('pqm-settings',settings)}});
+  const bindKinds=()=>$('kinds').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{settings.kinds=PQD.toggleKind(settings.kinds,b.dataset.q);store.set('pqm-settings',settings);$('kinds').innerHTML=PQD.kindsHtml(settings.kinds);bindKinds()});
+  bindKinds();
   $('go').onclick=startGame;
   renderChips(playerList());
 }
@@ -437,8 +454,9 @@ function renderQuestion(q){
   app.innerHTML=`
     <div class="bar"><span>Question ${q.n+1} / ${q.total}</span><span>${esc(me.name)}</span></div>
     <div class="timer"><div class="tr"><i id="tb"></i></div><b id="tt">${LIMIT} s</b></div>
-    <div class="pic" id="pic"><img id="img" alt="Pokémon mystère" class="${q.mode==='ombre'?'shadow':''}"></div>
-    <div class="ans">${q.choices.map((c,i)=>`<button data-i="${i}" style="background:${COLORS[i]}"><span>${SHAPES[i]}</span>${esc(c)}</button>`).join('')}</div>
+    <div class="pic${q.kind==='e'?' evo-q':''}" id="pic"><img id="img" alt="Pokémon mystère" class="${q.mode==='ombre'&&(!q.kind||q.kind==='n')?'shadow':''}"></div>
+    ${q.ask&&q.kind!=='n'?`<p class="askq">${esc(q.ask)}</p>`:''}
+    <div class="ans${q.kind==='e'?' evo':''}">${q.choices.map((c,i)=>{c=typeof c==='string'?{name:c}:c;return `<button data-i="${i}" style="background:${c.color||COLORS[i]}">${c.img?`<img data-img="${c.img}" alt="">`:`<span>${c.color?'':SHAPES[i]}</span>`}<b>${esc(c.name)}</b></button>`}).join('')}</div>
     <p class="status" id="status"></p>`;
   const t={t0:0,started:false,done:false};T=t;
   const tb=$('tb'),tt=$('tt');
@@ -448,6 +466,7 @@ function renderQuestion(q){
   t.go=()=>{if(t.started||t.done)return;t.started=true;t.t0=performance.now();tick()};
   const img=$('img');img.onload=t.go;t.safe=setTimeout(t.go,3000);
   loadImg(img,q.id,()=>{t.go();$('pic').innerHTML='<div class="err">Image indisponible</div>'});
+  app.querySelectorAll('.ans img[data-img]').forEach(im=>loadImg(im,+im.dataset.img));
   app.querySelectorAll('.ans button').forEach(b=>b.onclick=()=>pick(+b.dataset.i));
 }
 function pick(k){
@@ -471,7 +490,7 @@ function showReveal(m){
   app.innerHTML=`
     <div class="bar"><span>Question ${m.n+1} / ${m.total}</span><span>${esc(me.name)}</span></div>
     <div class="pic small" id="pic"><img id="img" alt="${esc(m.name)}"></div>
-    <p class="msg" style="margin:0">C’était <b>${esc(m.name)}</b></p>
+    <p class="msg" style="margin:0">${m.kind&&m.kind!=='n'?esc(m.reveal):`C’était <b>${esc(m.name)}</b>`}</p>
     <p class="res ${good?'ok':'ko'}">${good?'+'+mine.gain:mine.k<0?'Trop tard !':'Raté !'}</p>
     ${good&&mine.bonus?`<p class="msg" style="margin:0;font-size:15px">${mine.bonus>0?`dont bonus enfant +${mine.bonus}`:`malus adulte ${mine.bonus}`}</p>`:''}
     ${mine.gain<0?`<p class="msg" style="margin:0;font-size:15px;color:var(--ko)">Erreur : ${mine.gain} points</p>`:''}

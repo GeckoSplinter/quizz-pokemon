@@ -98,6 +98,13 @@ body{padding:0;display:block;background:var(--screen)}
 .seg button[data-g]{white-space:nowrap;font-size:14px;padding:6px 2px}
 
 a.main.petit{background:#2bb24c}
+
+.pic.sm{flex:0 0 24vh;min-height:130px}
+.opts.evo button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px;min-height:0}
+.opts.evo img{width:100%;height:15vh;min-height:80px;max-height:170px;object-fit:contain}
+.opts button.ty{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.opts button.ty.ok{outline:5px solid var(--ok);outline-offset:2px}
+.opts button.ty.ko{outline:5px solid var(--ko);outline-offset:2px;opacity:.6}
 </style>
 </head>
 <body>
@@ -113,6 +120,7 @@ a.main.petit{background:#2bb24c}
   <section class="screen" id="app"></section>
 </main>
 <script src="names.js"></script>
+<script src="quiz-data.js"></script>
 <script>
 {
 const NAMES=window.POKE_NAMES;
@@ -125,7 +133,7 @@ const app=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const LIMIT=10;
-let opts=Object.assign({gen:'123',mode:'normal',diff:'normal',chrono:'on'},store.get('pq-opts',{}));
+let opts=Object.assign({gen:'123',mode:'normal',diff:'normal',chrono:'on',kinds:'nte'},store.get('pq-opts',{}));opts.kinds=PQD.normKinds(opts.kinds);
 let S=null;
 
 const RANGES={'1':[1,151],'2':[152,251],'3':[252,386],all:[1,386]};
@@ -137,7 +145,7 @@ const toggleGen=(g,d)=>{g=normGen(g);const n=g.includes(d)?g.replace(d,''):g+d;r
 opts.gen=normGen(opts.gen);
 const pool=()=>genPool(opts.gen);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const bestKey=()=>`pq-pts-${opts.gen}-${opts.mode}-${opts.diff}-${opts.chrono}`;
+const bestKey=()=>`pq-pts-${opts.gen}-${opts.mode}-${opts.diff}-${opts.chrono}`+(opts.kinds==='n'?'':'-'+opts.kinds);
 let T=null;const stopT=()=>{if(T){cancelAnimationFrame(T.raf);clearTimeout(T.safe);T.done=true;T=null}};
 const REAL=new Set(NAMES.map(n=>n.toLowerCase()));
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -174,8 +182,9 @@ function home(){
   const seg=(key,vals)=>vals.map(([v,l])=>`<button data-k="${key}" data-v="${v}" aria-pressed="${opts[key]===v}">${l}</button>`).join('');
   app.innerHTML=`
     <p class="big" style="font-size:34px">Qui est ce Pokémon&nbsp;?</p>
-    <p class="msg">Regarde l'image et trouve le bon nom parmi 4 propositions. ${ROUND} questions par partie !</p>
+    <p class="msg">Regarde l'image et trouve la bonne réponse parmi 4 propositions. ${ROUND} questions par partie !</p>
     <div class="settings">
+      <div><div class="lbl">Questions</div>${PQD.kindsHtml(opts.kinds)}<p class="hint" style="margin-top:4px">Nom : qui est-ce ? Type : quel est son type ? Évolution : en quoi évolue-t-il ? Choisis-en une ou plusieurs, elles seront mélangées.</p></div>
       <div><div class="lbl">Générations</div>${genHtml(opts.gen)}</div>
       <div><div class="lbl">Mode</div><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${seg('mode',[['normal','Image'],['ombre','Silhouette']])}</div></div>
       <div><div class="lbl">Difficulté</div><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${seg('diff',[['normal','Normal'],['dur','Difficile']])}</div></div>
@@ -188,17 +197,21 @@ function home(){
     <p class="hint" id="best"></p>`;
   const b=store.get(bestKey(),null);
   document.getElementById('best').textContent=b===null?'':`Meilleur score : ${b} points`;
+  app.querySelectorAll('[data-q]').forEach(el=>el.onclick=()=>{opts.kinds=PQD.toggleKind(opts.kinds,el.dataset.q);store.set('pq-opts',opts);home()});
   app.querySelectorAll('[data-g]').forEach(el=>el.onclick=()=>{opts.gen=toggleGen(opts.gen,el.dataset.g);store.set('pq-opts',opts);home()});
   app.querySelectorAll('.seg button[data-k]').forEach(el=>el.onclick=()=>{opts[el.dataset.k]=el.dataset.v;store.set('pq-opts',opts);home()});
   document.getElementById('go').onclick=start;
 }
 
-function start(){
-  inGame=true;
+let startTok=0;
+async function start(){
+  inGame=true;const tok=++startTok;
   const p=pool();
-  const answers=shuffle(p).slice(0,ROUND);
-  S={i:0,score:0,pts:0,qs:answers.map(id=>({id,choices:makeChoices(id,p)})),res:[]};
-  answers.forEach(id=>{const im=new Image();im.src=art(id)});
+  app.innerHTML='<p class="big" style="font-size:26px;margin-top:30vh">Préparation des questions…</p><p class="hint">Chargement des types et des évolutions</p>';
+  const qs=await PQD.prepare(opts.kinds,p,ROUND,id=>({ask:'Qui est-ce ?',choices:makeChoices(id,p)}));
+  if(tok!==startTok||!inGame)return;
+  S={i:0,score:0,pts:0,qs,res:[]};
+  qs.forEach(q=>{const im=new Image();loadImg(im,q.id);q.choices.forEach(c=>{if(c.img){const j=new Image();loadImg(j,c.img)}})});
   question();
 }
 
@@ -207,10 +220,10 @@ function question(){
   app.innerHTML=`
     <div class="bar"><span>Question ${S.i+1} / ${ROUND}</span><span>⭐ ${S.pts}</span></div>
     <div class="prog"><i style="width:${S.i/ROUND*100}%"></i></div>
-    <div class="pic" id="pic"><img id="img" alt="Pokémon mystère" class="${opts.mode==='ombre'?'shadow':''}"></div>
+    <div class="pic${q.kind==='e'?' sm':''}" id="pic"><img id="img" alt="Pokémon mystère" class="${opts.mode==='ombre'&&q.kind==='n'?'shadow':''}"></div>
     ${opts.chrono==='on'?`<div class="timer"><div class="tr"><i id="tb"></i></div><b id="tt">${LIMIT} s</b></div>`:''}
-    <p class="q" id="q">Qui est-ce ?</p>
-    <div class="opts">${q.choices.map((c,i)=>`<button data-i="${i}">${esc(c.name)}</button>`).join('')}</div>
+    <p class="q" id="q">${esc(q.ask||'Qui est-ce ?')}</p>
+    <div class="opts${q.kind==='e'?' evo':''}">${q.choices.map((c,i)=>`<button data-i="${i}"${c.color?` class="ty" style="background:${c.color}"`:''}>${c.img?`<img data-img="${c.img}" alt="">`:''}<span>${esc(c.name)}</span></button>`).join('')}</div>
     <button class="main" id="next" hidden>${S.i+1<ROUND?'Question suivante':'Voir mon score'}</button>`;
   const img=document.getElementById('img');
   stopT();
@@ -225,6 +238,7 @@ function question(){
     img.onload=t.go;t.safe=setTimeout(t.go,3000);
   }
   loadImg(img,q.id,()=>{if(T)T.go();document.getElementById('pic').innerHTML='<div class="err">Image bloquée.<br>Ouvre ce fichier dans Safari ou Chrome (pas dans l\'aperçu de l\'app Claude).</div>'});
+  app.querySelectorAll('.opts img[data-img]').forEach(im=>loadImg(im,+im.dataset.img));
   app.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>answer(+b.dataset.i));
   document.getElementById('next').onclick=()=>{S.i++;S.i<ROUND?question():end()};
 }
@@ -239,7 +253,7 @@ function answer(k){
   app.querySelectorAll('.opts button').forEach(b=>{b.disabled=true;const v=+b.dataset.i;if(q.choices[v].ok)b.classList.add('ok');else if(v===k)b.classList.add('ko')});
   const img=document.getElementById('img');if(img)img.classList.remove('shadow');
   const qe=document.getElementById('q');
-  qe.textContent=good?`Bravo ! C'est ${NAMES[q.id-1]} !`:k<0?`Temps écoulé ! C'était ${NAMES[q.id-1]}`:`Raté… c'était ${NAMES[q.id-1]}`;
+  qe.textContent=q.kind&&q.kind!=='n'?(good?`Bravo ! ${q.reveal}`:k<0?`Temps écoulé ! ${q.reveal}`:`Raté… ${q.reveal}`):good?`Bravo ! C'est ${NAMES[q.id-1]} !`:k<0?`Temps écoulé ! C'était ${NAMES[q.id-1]}`:`Raté… c'était ${NAMES[q.id-1]}`;
   if(good){const sp=document.createElement('span');sp.className='pts';sp.textContent=`+${pts}`;qe.appendChild(sp)}
   document.querySelector('.bar span:last-child').textContent=`⭐ ${S.pts}`;
   const n=document.getElementById('next');n.hidden=false;n.focus();
